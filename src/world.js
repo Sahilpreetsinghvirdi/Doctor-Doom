@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {addStorm} from './storm'
 import {TAU,clamp,seedRandom,fb,height,fault,sites,dist,spawn,relics} from './terrain'
 const {sin,cos,PI}=Math
 const V=T.Vector3, C=T.Color
@@ -22,9 +23,9 @@ export async function buildWorld(scene,progress){
  // Rotate the panoramic sky so the eclipse sits just east of the citadel.
  const skyGeo=new T.SphereGeometry(710,80,48);skyGeo.scale(-1,1,1)
  const sky=new T.Mesh(skyGeo,new T.MeshBasicMaterial({map:assets.sky,fog:false,toneMapped:false}))
- sky.rotation.order='XYZ';sky.rotation.y=-PI/2+.23;sky.rotation.x=-.205
+ sky.rotation.order='XYZ';sky.rotation.y=-PI/2+.23;sky.rotation.x=-.246
  scene.add(sky)
- scene.fog=new T.FogExp2(0x8b7370,.0045)
+ scene.fog=new T.FogExp2(0x77686a,.0048)
  const sun=new T.DirectionalLight(0xffbc83,3.15),hemi=new T.HemisphereLight(0xc9dcff,0x8d6451,1.58)
  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00025;sun.shadow.normalBias=.05
  Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:230})
@@ -33,9 +34,20 @@ export async function buildWorld(scene,progress){
  function material(name,color,roughness=.9){
    return new T.MeshStandardMaterial({color,roughness,map:assets[name+'_Diffuse'],normalMap:assets[name+'_nor_gl']})
  }
- const ground=material('rocks_ground_09',0x9f9a97),rock=material('rock_face_03',0x6f6c72),wall=material('castle_brick_01',0x787677)
+ const ground=material('rocks_ground_09',0x969299),rock=material('rock_face_03',0x62636a),wall=material('castle_brick_01',0x72767c)
  const black=material('dark_rock_02',0xa19690),ember=new T.MeshBasicMaterial({color:0xff9b41})
  const time={value:0}
+ addStorm(scene,time,glow)
+ // Keep the stone blocks at a consistent world scale across columns and arches.
+ wall.onBeforeCompile=s=>{
+   s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`
+   #include <uv_vertex>
+   vec3 dims=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+   vec2 repeats=max(vec2(1.),vec2(dims.x*.22,dims.y*.19));
+   vMapUv*=repeats;vNormalMapUv*=repeats;
+   `)
+ }
+
  ground.vertexColors=true
  ground.onBeforeCompile=s=>{
    s.uniforms.clock=time
@@ -99,7 +111,7 @@ export async function buildWorld(scene,progress){
    stone(x,z,s,height(x,z)-.02)
  }
  for(let i=0;i<450;i++){
-   const a=range(0,TAU),r=range(330,465),s=range(8,27)
+   const a=range(0,TAU),r=range(330,465),s=range(6,20)
    add(rocks[i%5],rock,r*cos(a),8,r*sin(a),s,s*range(.85,1.8),s,range(0,TAU),0,range(-.2,.2))
  }
  function tower(x,z,w,h,intact){
@@ -138,7 +150,7 @@ export async function buildWorld(scene,progress){
          add(cube,wall,X+dx*u,Y-w*(.67-.52*sin(a)),Z+dz*u,w*.106,w*.137,w*.24,angle,0,-j*a)
        }
      }
-     if(!broken&&i<num&&random()<.7)add(cube,wall,X+dx*w*.5,Y-w*.036,Z+dz*w*.5,w,w*.15,w*.32,angle)
+     if(!broken&&i<num&&random()<.7&&i%3!==2)add(cube,wall,X+dx*w*.5,Y-w*.036,Z+dz*w*.5,w,w*.15,w*.32,angle)
      if(!broken)add(spire,black,X,Y+w*.21,Z,w*.15,w*.55,w*.15)
    }
  }

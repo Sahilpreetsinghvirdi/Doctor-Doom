@@ -8,8 +8,8 @@ export async function createDoom(){
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const armor=new T.MeshStandardMaterial({map,roughness:.38,metalness:.38,side:T.DoubleSide})
  const cloth=new T.MeshStandardMaterial({map,color:0xcfffdd,roughness:.87,side:T.DoubleSide})
- const green=new T.MeshStandardMaterial({color:0x165637,roughness:.78,side:T.DoubleSide})
- const silver=new T.MeshStandardMaterial({color:0xb2b1a8,roughness:.37,metalness:.62})
+ const green=new T.MeshStandardMaterial({color:0x124b32,roughness:.78,side:T.DoubleSide})
+ const silver=new T.MeshStandardMaterial({color:0xc2a06d,roughness:.44,metalness:.52})
  const root=new T.Group(),rig=new T.Group()
  root.add(rig);rig.scale.setScalar(.00208)
  function joint(parent,x,y,z=0){
@@ -57,9 +57,9 @@ export async function createDoom(){
  const hv=[],hu=[],hf=[]
  hood.forEach(([y,x,w,d],j)=>{
    for(let k=0;k<=48;k++){
-    let t=k/48,edge=.06+Math.min(j*.13,.83),a=edge+(TAU-2*edge)*t
+    let t=k/48,edge=j<3?0:Math.min((j-2)*.265,.88),a=edge+(TAU-2*edge)*t
     let fold=sin(a*9+.1*j)*2.4+sin(15*a)*2
-    let px=sin(a)*(w+fold),py=166-y-(1-Math.abs(2*t-1))*(j<2?12:0),pz=cos(a)*d+fold+Math.max(0,1-Math.min(t,1-t)*10)*Math.min(39,j*10)
+    let px=sin(a)*(w+fold),py=166-y-(1-Math.abs(2*t-1))*(j<2?12:0),pz=cos(a)*d+fold+Math.max(0,1-Math.min(t,1-t)*10)*Math.min(42,j*12)
     hv.push(px,py,pz);hu.push(.30+t*.036,.905-j*.008)
     let b=j*49+k
     if(j&&k)hf.push(b-50,b-1,b,b,b-49,b-50)
@@ -67,6 +67,7 @@ export async function createDoom(){
  })
  const hg=new T.BufferGeometry();hg.setIndex(hf);hg.setAttribute('position',new T.Float32BufferAttribute(hv,3));hg.setAttribute('uv',new T.Float32BufferAttribute(hu,2));hg.computeVertexNormals()
  mesh(head,hg,green)
+ const liner=mesh(head,new T.SphereGeometry(1,24,18),green);liner.position.set(0,98,-11);liner.scale.set(50,59,46)
  shell(chest,cloth,[[149,230,63,63],[161,230,94,71],[169,230,121,78],[181,230,136,79],[195,230,135,84],[210,230,113,81],[220,230,92,75]],.8)
  const arms=[],legs=[]
  for(const s of [-1,1]){
@@ -97,6 +98,9 @@ export async function createDoom(){
    const medal=mesh(chest,new T.CylinderGeometry(24,24,6,32),silver)
    medal.position.set(67*s,181,77);medal.rotation.x=1.37
    const rim=mesh(chest,new T.TorusGeometry(21,1.9,6,32),silver);rim.position.copy(medal.position);rim.position.z+=4
+   const crest=mesh(chest,new T.OctahedronGeometry(14),silver);crest.position.copy(rim.position);crest.scale.set(.74,1,.43)
+   const fold=mesh(chest,new T.SphereGeometry(1,24,16),green)
+   fold.scale.set(60,27,62);fold.position.set(85*s,193,-47);fold.rotation.z=-s*.18
  }
  const capeGeo=new T.PlaneGeometry(1,1,36,32),cape=mesh(rig,capeGeo,green),attr=capeGeo.attributes.position
  cape.frustumCulled=false
@@ -121,9 +125,9 @@ export async function createDoom(){
    }
    for(let i=0;i<attr.count;i++){
      const v=Math.floor(i/37)/32,u=i%37/18-1,flow=step*(fly?.85:.55)+(fly?.13:0),bend=t*4-v*7+u*2
-     const x=u*(130+v*126)+v*v*(38+step*44)*sin(bend*.57)
-     const y=798-v*731+v*v*(22*sin(bend)+flow*455)+7*cos(u*16)*v
-     const z=-43-65*Math.sin(v*2)-v*(52+flow*530)-(17+12*v)*cos(u*16+v*sin(bend))-v*31*sin(bend)
+     const x=u*(135+v*124)+v*v*(38+step*44)*sin(bend*.57)
+     const y=804-v*737+v*v*(22*sin(bend)+flow*455)+7*cos(u*16)*v
+     const z=-81-77*Math.sin(v*2)-v*(52+flow*530)-(10+22*v)*cos(u*16+v*sin(bend))-v*31*sin(bend)
      attr.setXYZ(i,x,y,z)
    }
    attr.needsUpdate=true;capeGeo.computeVertexNormals()

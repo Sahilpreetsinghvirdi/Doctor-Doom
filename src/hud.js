@@ -14,7 +14,7 @@ export function makeHud(target,state,battle,onPause){
  <div class="reticle">✧</div>
  <div class="way"><i></i><b></b></div>
  <div class="bars"></div>
- <div class="hudtools"><button id="worldmap" title="World map">${icon('map')}<kbd>M</kbd></button><button id="pause" title="Pause">Ⅱ <kbd>Esc</kbd></button></div>
+ <div class="hudtools"><button id="worldmap" title="World map">${icon('map')}<kbd>M</kbd></button><button id="pause" title="Pause">${icon('pause')} <kbd>Esc</kbd></button></div>
  <div class="status"><div class="avatar"></div><div class="stats"><b>Doctor Doom</b><div class="life"><i></i></div><span></span></div></div>
  <div class="powers">${powers.map(([i,k,title],n)=>`<button data-power="${n}" aria-label="${title}" title="${title} · ${k}">${icon(i)}<span></span><kbd>${k}</kbd></button>`).join('')}</div>
  <div class="toast"></div>
@@ -75,7 +75,7 @@ export function makeHud(target,state,battle,onPause){
    $('.quest span').textContent=obj?obj.name+'   ·   '+(d<35&&index<3?(guards?guards+' sentinels left':'Approach the seal'):Math.round(d)+' m'):'Free roam'
    $('.way').hidden=!obj||d<13
    if(obj){
-     const screen=new T.Vector3(obj.x,height(obj.x,obj.z)+8,obj.z).project(camera)
+     const screen=new T.Vector3(obj.x,height(obj.x,obj.z)+22,obj.z).project(camera)
      const a=Math.atan2(obj.x-p.x,p.z-obj.z)-state.yaw
      const x=screen.z>1?(Math.sin(a)>0?94:6):clamp((1+screen.x)*50,6,94)
      $('.way').style.left=x+'%';$('.way').style.top=(screen.z>1?45:clamp((1-screen.y)*50,19,68))+'%'
@@ -96,7 +96,7 @@ export function makeHud(target,state,battle,onPause){
    if(boss)$('#boss i').style.width=(100*boss.hp/boss.max)+'%'
    bars.forEach((b,i)=>{
      const e=battle.enemies[i]
-     if(!e||e.hp<=0||dist(p,e.pos)>38||e.boss){b.hidden=true;return}
+     if(!e||e.hp<=0||dist(p,e.pos)>27||e.boss){b.hidden=true;return}
      const v=e.pos.clone();v.y+=2.1;v.project(camera)
      b.hidden=v.z>1||v.z<0||v.y>.88
      b.style.left=(1+v.x)*50+'%';b.style.top=(1-v.y)*50+'%';b.firstChild.style.width=clamp(e.hp/e.max)*100+'%'

@@ -28,7 +28,7 @@ export async function createGame(target,prefs,onPause,progress){
  let playing=false,last=0,savetime=0,drag=null,intro=0,hold=false
  const posAt=(x,z,h=0)=>new V(x,height(x,z)+h,z)
  function start(s){
-   Object.assign(state,{yaw:s?.yaw??0,pitch:.107,fly:s?.fly??false,alt:s?.alt??0,hp:s?.hp>0?s.hp:100,cast:0,shake:0,hit:0,time:0,face:0,frames:0,dead:false,won:s?.won||false})
+   Object.assign(state,{yaw:s?.yaw??0,pitch:.086,fly:s?.fly??false,alt:s?.alt??0,hp:s?.hp>0?s.hp:100,cast:0,shake:0,hit:0,time:0,face:0,frames:0,dead:false,won:s?.won||false})
    p.copy(posAt(s?.x??spawn.x,s?.z??spawn.z,state.alt))
    hero.root.rotation.y=PI-state.yaw
    battle.reset(s);hud.reset();intro=s?0:3.65;hold=false
@@ -41,7 +41,7 @@ export async function createGame(target,prefs,onPause,progress){
  }
  function respawn(){
    p.copy(posAt(spawn.x,spawn.z))
-   Object.assign(state,{hp:100,fly:false,alt:0,dead:false,hit:0,yaw:0,pitch:.107})
+   Object.assign(state,{hp:100,fly:false,alt:0,dead:false,hit:0,yaw:0,pitch:.086})
    battle.clear();save()
  }
  function pause(){
@@ -121,9 +121,9 @@ export async function createGame(target,prefs,onPause,progress){
    }
    const viewYaw=yaw+PI*spin*spin*(3-2*spin)
    const pitch=state.pitch+(state.fly?.15:0)-.14*spin
-   const len=(state.fly?5.4:4.35)-spin*1.25
+   const len=(state.fly?5.4:4.35)-spin*1.03
    const dir=new V(sin(viewYaw)*cos(pitch),-sin(pitch),-cos(viewYaw)*cos(pitch))
-   eye.copy(p);eye.y+=1.58
+   eye.copy(p);eye.y+=1.58-spin*.22
    eye.x+=cos(viewYaw)*.76*(1-spin);eye.z+=sin(viewYaw)*.76*(1-spin)
    goal.copy(eye).addScaledVector(dir,-len)
    // Pull in when a tower or hillside would obscure the camera.
@@ -140,7 +140,7 @@ export async function createGame(target,prefs,onPause,progress){
    camera.updateMatrixWorld()
    state.cast=Math.max(0,state.cast-dt*2.75)
    hero.update(dt,t,moving,state.fly,Math.min(1,state.cast*2),boost)
-   hero.hand.getWorldPosition(handFX.position);handFX.intensity=1.1+state.cast*6
+   hero.hand.getWorldPosition(handFX.position);handFX.intensity=.52+state.cast*5
    world.tick(p,t)
    battle.tick(dt,hold||keys.has('KeyJ'),hud.message)
    if(state.hp<=0&&!state.dead){state.dead=true;onPause('dead')}
