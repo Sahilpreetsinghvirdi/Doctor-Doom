@@ -364,6 +364,7 @@ export function buildBattle(state) {
     if (n < 0 || cd[n] > 0 || state.dead) return
     cd[n] = cooldowns[n]
     state.cast = 1
+    state.spell = n
     const hand = hero.hand.getWorldPosition(new V()),
       aim = target(),
       dir = forward()

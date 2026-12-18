@@ -51,6 +51,21 @@ export function sound(type) {
     o.start(start)
     o.stop(start + d)
   }
+  if (type === 'step' || type === 'land') {
+    const heavy = type === 'land'
+    play(heavy ? 114 : 88, 32, heavy ? 0.53 : 0.14, heavy ? 0.62 : 0.22, 'triangle')
+    const hiss = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter(),
+      gain = ctx.createGain()
+    hiss.buffer = noise
+    filter.type = 'bandpass'
+    filter.frequency.value = heavy ? 700 : 1550 + Math.random() * 400
+    gain.gain.value = heavy ? 0.68 : 0.19
+    gain.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.58 : 0.15))
+    hiss.connect(filter).connect(gain).connect(master)
+    hiss.start(t, Math.random() * 3)
+    hiss.stop(t + 0.62)
+  }
   if (type === 'move') play(620, 470, 0.11, 0.13)
   if (type === 'select' || type === 'seal') {
     play(147, 146, 1.8, 0.32)
@@ -81,4 +96,11 @@ export function sound(type) {
     s.stop(t + dur)
     play(80, 23, dur, 0.68, 'triangle')
   }
+}
+
+let airflow = 0
+export function wind(speed) {
+  if (!bed || Math.abs(speed - airflow) < 0.014) return
+  airflow = speed
+  bed.frequency.setTargetAtTime(340 + speed * 1180, ctx.currentTime, 0.14)
 }

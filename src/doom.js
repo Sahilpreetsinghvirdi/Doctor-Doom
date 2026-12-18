@@ -1,3 +1,4 @@
+import { mantle } from './mantle'
 import { art } from './assets'
 import * as T from 'three'
 import { TAU } from './terrain'
@@ -334,54 +335,97 @@ export async function createDoom() {
     fold.position.set(85 * s, 193, -47)
     fold.rotation.z = -s * 0.18
   }
-  const capeGeo = new T.PlaneGeometry(1, 1, 36, 32),
-    cape = mesh(rig, capeGeo, green),
-    attr = capeGeo.attributes.position
-  cape.frustumCulled = false
-  let cycle = 0,
-    step = 0
-  function update(dt, t, moving, fly, cast, boost) {
-    step = T.MathUtils.damp(step, moving ? 1 : 0, 13, dt)
-    cycle += dt * (boost ? 14 : 10)
-    const run = step * (fly ? 0 : 1),
-      wave = sin(cycle)
-    hips.position.y = 525 + sin(t * 2) * 3 + abs(wave) * run * 24
-    chest.rotation.x = 0.09 * run + (fly ? step * 0.22 : 0)
-    chest.rotation.y = wave * run * 0.14
-    head.rotation.y = sin(t * 0.9) * 0.1
+  const cape = await mantle()
+  rig.add(cape.mesh)
+  let step = 0,
+    cycle = 0
+  const { damp, lerp } = T.MathUtils
+  function update(dt, t, moving, fly, cast, boost, motion = {}) {
+    const {
+      air = +fly,
+      sprint = +boost,
+      bank = 0,
+      fall = 0,
+      aim = 0,
+      skill = 0,
+      pitch = 0,
+      travel = +moving,
+    } = motion
+    step = damp(step, travel, 15, dt)
+    cycle += dt * (10 + 4 * sprint) * (0.64 + 0.36 * step)
+    const run = step * (1 - air),
+      glide = air * step,
+      wave = sin(cycle),
+      bob = cos(cycle * 2)
+    const drive = glide * (0.42 + sprint * 0.58),
+      guard = skill === 2 ? cast : 0
+    const attack = Math.max(cast, aim * 0.71)
+    hips.position.set(
+      10 * run * wave,
+      525 + sin(t * 2) * 2 + (bob * 15 - 13) * run - 63 * fall - 12 * guard,
+      0,
+    )
+    hips.rotation.set(
+      0.07 * run + drive * 0.75,
+      0.13 * wave * run,
+      -bank * 0.36 + 0.044 * wave * run,
+      'YXZ',
+    )
+    chest.rotation.set(
+      0.12 * run + drive * 0.31 + 0.25 * fall + 0.16 * guard - 0.1 * cast,
+      -0.35 * wave * run + attack * (skill === 4 ? 0 : 0.32),
+      -0.036 * wave * run - 0.16 * bank,
+    )
+    head.rotation.set(
+      -0.13 * run - drive * 0.79 + pitch * attack - 0.11 * guard,
+      sin(t * 0.89) * 0.09 * (1 - attack) + 0.19 * wave * run - 0.32 * attack,
+      0.15 * bank,
+    )
     for (const { hip, knee, ankle, s } of legs) {
-      hip.rotation.x = wave * run * 0.67 * s - 0.12 * run + (fly ? s * 0.29 : 0)
-      knee.rotation.x = run * (0.43 + 0.46 * cos(cycle) * s) + (fly ? 0.36 : 0)
-      ankle.rotation.x = fly ? 0.34 : 0
+      const phase = wave * s,
+        lift = Math.max(0, cos(cycle) * s)
+      const stride = 0.73 + 0.16 * sprint
+      hip.rotation.x =
+        run * (phase * stride - 0.19 - 0.24 * lift) -
+        fall * 0.59 +
+        air * (s * 0.33 - 0.14 + drive * 0.18) -
+        guard * 0.18
+      hip.rotation.z = s * (0.045 + 0.06 * air + 0.15 * guard)
+      knee.rotation.x =
+        run * (0.16 + 1.19 * lift ** 1.6) +
+        air * (0.45 - s * 0.27 + drive * 0.17) +
+        fall * 1.09 +
+        guard * 0.24
+      ankle.rotation.x = run * (0.25 * phase + 0.28 * lift) + air * (0.39 + 0.37 * drive) - fall * 0.5
     }
     for (const { a, el, hand, s } of arms) {
-      a.rotation.x = -(0.07 + wave * run * 0.57 * s) + 0.22 * step * (fly ? 1 : 0)
-      a.rotation.z = s * (0.015 + 0.06 * run + (fly ? 0.32 : 0))
-      el.rotation.x = -0.18 - 0.69 * run - (fly ? 0.19 : 0)
-      if (s < 0) {
-        a.rotation.x += (-1.25 - a.rotation.x) * cast
-        el.rotation.x += (-0.39 - el.rotation.x) * cast
-        hand.rotation.x = -0.23 * cast
-      }
+      let shoulder = 0.07 + run * (0.37 - 0.79 * wave * s) + air * (0.15 + 0.8 * drive)
+      let spread =
+        0.02 + 0.05 * run + air * (0.4 - 0.17 * drive + 0.09 * sin(t * 1.64 + s)) + 0.23 * fall
+      let bend = -0.19 - run * (0.84 + 0.19 * cos(cycle) * s) - air * 0.18
+      let twist = 0
+      let amount = cast
+      if (skill === 3 && s < 0) {
+        shoulder = lerp(shoulder, -2.74, amount)
+        bend = lerp(bend, -0.39, amount)
+        spread += amount * 0.3
+      } else if (skill === 4 || skill === 2) {
+        spread += amount * (skill === 2 ? 0.53 : 1.13)
+        shoulder = lerp(shoulder, skill === 2 ? -0.95 : -1.15, amount)
+        bend = lerp(bend, skill === 2 ? -1.05 : -0.31, amount)
+        twist = -s * amount * 0.45
+      } else if (s < 0) {
+        shoulder = lerp(shoulder, -1.38 - drive * 0.94 + pitch, attack)
+        bend = lerp(bend, -0.26, attack)
+        twist = -0.25 * attack
+      } else spread += attack * 0.27
+      a.rotation.set(shoulder, twist, spread, 'YXZ')
+      a.rotation.z *= s
+      el.rotation.x = bend
+      hand.rotation.set(-0.35 * attack, 0, -s * (0.12 + attack * 0.24))
     }
-    for (let i = 0; i < attr.count; i++) {
-      const v = Math.floor(i / 37) / 32,
-        u = (i % 37) / 18 - 1,
-        flow = step * (fly ? 0.85 : 0.55) + (fly ? 0.13 : 0),
-        bend = t * 4 - v * 7 + u * 2
-      const x = u * (135 + v * 124) + v * v * (38 + step * 44) * sin(bend * 0.57)
-      const y = 804 - v * 737 + v * v * (22 * sin(bend) + flow * 455) + 7 * cos(u * 16) * v
-      const z =
-        -81 -
-        77 * Math.sin(v * 2) -
-        v * (52 + flow * 530) -
-        (10 + 22 * v) * cos(u * 16 + v * sin(bend)) -
-        v * 31 * sin(bend)
-      attr.setXYZ(i, x, y, z)
-    }
-    attr.needsUpdate = true
-    capeGeo.computeVertexNormals()
+    cape.update(dt, t, hips, chest, run * (0.44 + 0.13 * sprint) + glide * 0.91, air, bank)
   }
   update(0, 0, false, false, 0, false)
-  return { root, update, hand: arms[0].hand }
+  return { root, update, hand: arms[0].hand, feet: legs.map((l) => l.ankle) }
 }

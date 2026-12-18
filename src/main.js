@@ -82,7 +82,8 @@ function settings() {
 }
 const keyList = [
   ['Move', 'W A S D'],
-  ['Aim / turn', 'Mouse · drag · ← ↑ ↓ →'],
+  ['Look around', 'Mouse · drag · ← ↑ ↓ →'],
+  ['Focus aim / zoom', 'Hold right click or C · wheel'],
   ['Gauntlet Arc', 'Left click · J'],
   ['Sprint / fast flight', 'Shift'],
   ['Toggle flight', 'Space'],

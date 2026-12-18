@@ -3,7 +3,8 @@ import { makeCinema } from './cinema'
 import { createDoom } from './doom'
 import { buildWorld } from './world'
 import { spawn, height, clamp, dist, fault } from './terrain'
-import { sound } from './audio'
+import { locomotion } from './motion'
+import { wind, sound } from './audio'
 import { buildBattle } from './battle'
 import { makeHud } from './hud'
 const V = T.Vector3,
@@ -31,6 +32,8 @@ export async function createGame(target, prefs, onPause, progress) {
   const p = hero.root.position,
     keys = new Set(),
     state = { p, hero, scene, world, camera, keys, prefs, frames: 0 }
+  const motion = locomotion(state),
+    m = motion.m
   const battle = buildBattle(state),
     hud = makeHud(target, state, battle, onPause)
   const handFX = new T.PointLight(0x29ffa2, 2, 2.5)
@@ -57,6 +60,8 @@ export async function createGame(target, prefs, onPause, progress) {
       fly: s?.fly ?? false,
       alt: s?.alt ?? 0,
       hp: s?.hp > 0 ? s.hp : 100,
+      spell: 0,
+      aim: false,
       cast: 0,
       shake: 0,
       hit: 0,
@@ -67,6 +72,7 @@ export async function createGame(target, prefs, onPause, progress) {
     })
     p.copy(posAt(s?.x ?? spawn.x, s?.z ?? spawn.z, state.alt))
     hero.root.rotation.y = PI - state.yaw
+    motion.reset()
     battle.reset(s)
     hud.reset()
     intro = s ? 0 : 3.65
@@ -97,12 +103,15 @@ export async function createGame(target, prefs, onPause, progress) {
   function respawn() {
     p.copy(posAt(spawn.x, spawn.z))
     Object.assign(state, { hp: 100, fly: false, alt: 0, dead: false, hit: 0, yaw: 0, pitch: 0.086 })
+    motion.reset()
     battle.clear()
     save()
   }
   function pause() {
     cancelAnimationFrame(raf)
     playing = false
+    state.aim = false
+    wind(0)
     keys.clear()
     hold = tap = false
     drag = null
@@ -121,6 +130,7 @@ export async function createGame(target, prefs, onPause, progress) {
     if (key === 'Space') {
       state.fly = !state.fly
       state.alt = state.fly ? Math.max(4.8, state.alt) : 0
+      motion.launch()
       sound('fly')
       hud.message(state.fly ? 'Flight   ·   Z rise    X descend    Shift boost' : 'Landing', 2)
     } else if (key === 'KeyV') {
@@ -133,8 +143,9 @@ export async function createGame(target, prefs, onPause, progress) {
   function look(x, y) {
     if (!playing) return
     intro = 0
-    state.yaw += x * 0.0027 * prefs.sensitivity
-    state.pitch = clamp(state.pitch + y * 0.0023 * prefs.sensitivity, -0.95, 1.2)
+    const focus = 1 - 0.48 * m.aim
+    state.yaw += x * focus * 0.0027 * prefs.sensitivity
+    state.pitch = clamp(state.pitch + y * focus * 0.0023 * prefs.sensitivity, -0.95, 1.2)
   }
   hud.bind(press, look)
   document.addEventListener('keydown', (e) => {
@@ -154,11 +165,26 @@ export async function createGame(target, prefs, onPause, progress) {
     if (!playing || e.pointerType === 'touch') return
     intro = 0
     drag = e.pointerId
+    if (e.button === 2) state.aim = true
     if (e.button === 0) hold = tap = true
     if (!document.pointerLockElement && canvas.requestPointerLock)
       canvas.requestPointerLock()?.catch(() => {})
   })
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (!playing) return
+      e.preventDefault()
+      state.zoom = clamp((state.zoom || 0) + 0.0025 * e.deltaY, -1.15, 3.45)
+    },
+    { passive: false },
+  )
+  document.addEventListener('mouseup', (e) => {
+    if (e.button === 2) state.aim = false
+    if (e.button === 0) hold = false
+  })
   document.addEventListener('pointerup', (e) => {
+    if (e.button === 2) state.aim = false
     if (e.pointerId === drag) {
       hold = false
       drag = null
@@ -188,9 +214,9 @@ export async function createGame(target, prefs, onPause, progress) {
       .addScaledVector(right, axis('KeyD', 'KeyA') + hud.stick.x)
     const moving = move.lengthSq() > 0.01,
       boost = keys.has('ShiftLeft') || keys.has('ShiftRight')
-    const speed = state.fly ? (boost ? 44 : 20) : boost ? 12 : 6.4
+
     if (state.fly) state.alt = clamp(state.alt + axis('KeyZ', 'KeyX') * dt * 16, 2.5, 68)
-    if (moving) p.addScaledVector(move.normalize(), dt * speed)
+    motion.move(move, boost, dt)
     const radius = Math.hypot(p.x, p.z)
     if (radius > 340) {
       p.x *= 340 / radius
@@ -209,43 +235,68 @@ export async function createGame(target, prefs, onPause, progress) {
     const h = world.surface(p.x, p.z)
     p.y = Math.max(
       h - 0.04,
-      T.MathUtils.damp(p.y, h + state.alt + (state.fly ? 0.14 * sin(t * 2) : 0), state.fly ? 5 : 18, dt),
+      T.MathUtils.damp(
+        p.y,
+        h + state.alt + (state.fly ? 0.14 * sin(t * 2) : 0),
+        state.fly ? 5 : p.y - h > 1.4 ? 5 : 19,
+        dt,
+      ),
     )
     if (!state.fly && fault(p.x, p.z) < 0.1 && p.y - h < 1) {
       battle.damage(12 * dt, true)
       hud.message('Molten ground   ·   Space to fly', 1.6)
     }
-    if (moving || hold || keys.has('KeyJ') || state.cast > 0.3) {
-      const angle = hold || keys.has('KeyJ') || state.cast > 0.3 ? PI - yaw : Math.atan2(move.x, move.z)
+    if (moving || m.aim > 0.12 || hold || keys.has('KeyJ') || state.cast > 0.3) {
+      const angle =
+        m.aim > 0.12 || hold || keys.has('KeyJ') || state.cast > 0.3
+          ? PI - yaw
+          : Math.atan2(move.x, move.z)
       let diff = angle - hero.root.rotation.y
       hero.root.rotation.y += Math.atan2(sin(diff), cos(diff)) * (1 - Math.exp(-14 * dt))
     }
     const viewYaw = yaw + PI * spin * spin * (3 - 2 * spin)
-    const pitch = state.pitch + (state.fly ? 0.15 : 0) - 0.14 * spin
-    const len = (state.fly ? 5.4 : 4.35) - spin * 1.03
+    const pitch = state.pitch + m.air * 0.135 * (1 - m.aim) - 0.141 * spin
+    m.zoom = T.MathUtils.damp(m.zoom, state.zoom || 0, 12, dt)
+    camera.fov = 59 + 9 * m.sprint + 2.5 * m.air - 14 * m.aim - 3 * spin
+    camera.updateProjectionMatrix()
+    const len = Math.max(
+      1.97,
+      4.54 + 1.04 * m.air + 0.44 * m.sprint - spin * 1.43 - 1.77 * m.aim + m.zoom * (1 - m.aim),
+    )
     const dir = new V(sin(viewYaw) * cos(pitch), -sin(pitch), -cos(viewYaw) * cos(pitch))
     eye.copy(p)
-    eye.y += 1.58 - spin * 0.22
-    eye.x += cos(viewYaw) * 0.76 * (1 - spin)
-    eye.z += sin(viewYaw) * 0.76 * (1 - spin)
+    eye.y += 1.43 - 0.19 * spin + 0.14 * m.aim - 0.077 * m.fall
+    const shoulder = (0.89 - 0.24 * m.aim + m.lead) * Math.min(1, camera.aspect * 0.84)
+    eye.x += cos(viewYaw) * shoulder * (1 - spin)
+    eye.z += sin(viewYaw) * shoulder * (1 - spin)
     goal.copy(eye).addScaledVector(dir, -len)
-    // Pull in when a tower or hillside would obscure the camera.
+    // Sweep the full boom so a thin column cannot get between the lens and the hero.
+    const vx = goal.x - eye.x,
+      vz = goal.z - eye.z,
+      span = Math.max(0.001, vx * vx + vz * vz)
+    let reach = 1
     for (const c of world.colliders) {
-      if (c.top < goal.y || Math.abs(c.z - goal.z) > c.r + 1 || Math.abs(c.x - goal.x) > c.r + 1)
-        continue
-      const d = dist(c, goal)
-      if (d < c.r + 0.3) goal.lerp(eye, clamp((c.r + 0.45 - d) / len, 0.2, 0.85))
+      const x = c.x - eye.x,
+        z = c.z - eye.z,
+        r = c.r + 0.22
+      if (Math.abs(x) > len + r || Math.abs(z) > len + r) continue
+      const u = clamp((x * vx + z * vz) / span)
+      const gap = r * r - (x - vx * u) ** 2 - (z - vz * u) ** 2
+      if (gap > 0 && c.top > eye.y + u * (goal.y - eye.y) - 0.1)
+        reach = Math.min(reach, Math.max(0.26, u - Math.sqrt(gap / span)))
     }
-    goal.y = Math.max(goal.y, height(goal.x, goal.z) + 0.45)
+    goal.lerp(eye, 1 - reach)
+    goal.y = Math.max(goal.y, world.surface(goal.x, goal.z) + 0.46)
     state.shake = Math.max(0, state.shake - dt * 1.6)
     camera.position.copy(goal)
     if (prefs.shake) camera.position.y += (Math.random() - 0.5) * state.shake
     camera.lookAt(eye.clone().addScaledVector(dir, 6))
+    if (prefs.shake) camera.rotateZ(-0.029 * m.bank * m.air)
     camera.updateMatrixWorld()
-    state.cast = Math.max(0, state.cast - dt * 2.75)
-    hero.update(dt, t, moving, state.fly, Math.min(1, state.cast * 2), boost)
+    state.cast = Math.max(0, state.cast - dt * (state.spell === 0 ? 2.75 : 1.64))
+    motion.animate(h, dt)
     hero.hand.getWorldPosition(handFX.position)
-    handFX.intensity = 0.52 + state.cast * 5
+    handFX.intensity = 0.075 + m.air * 0.28 + state.cast * 4
     world.tick(p, t)
     battle.tick(dt, hold || tap || keys.has('KeyJ'), hud.message)
     tap = false
