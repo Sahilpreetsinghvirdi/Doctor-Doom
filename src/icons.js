@@ -18,9 +18,9 @@ const paths = {
 }
 export const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
 export const powers=[
-['bolt','LMB','Arc Lance','Hold to fire. Strikes jump between nearby enemies.'],
+['bolt','LMB','Gauntlet Arc','Hold to fire. Strikes jump between nearby enemies.'],
 ['blink','Q','Rift Step','Slip through danger and burn foes in your wake.'],
-['ward','E','Iron Halo','Reflect incoming shots for four seconds.'],
-['nova','R','Starfall','Call down a meteor on your target or the ground ahead.'],
-['powers','F','Sovereign Flame','Release a wave of fire. Restores health for each foe hit.'],
-['fly','Space','Ascension','Toggle flight. Rise above the ruins and cross lava safely.']]
+['ward','E','Latverian Aegis','Reflect incoming shots for four seconds.'],
+['nova','R','Doomfall','Call down a meteor on your target or the ground ahead.'],
+['powers','F','Soul Harvest','Release a wave of sorcery. Restores health for each foe hit.'],
+['fly','Space','Armor Flight','Toggle flight. Rise above the ruins and cross lava safely.']]

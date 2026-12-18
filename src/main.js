@@ -37,7 +37,7 @@ function settings(){
     if(t.id==='quality')game?.resize()
   }
 }
-const keyList=[['Move','W A S D'],['Aim / turn','Mouse · drag · ← ↑ ↓ →'],['Arc Lance','Left click · J'],['Sprint / fast flight','Shift'],['Toggle flight','Space'],['Rise / descend in flight','Z / X'],['Cast abilities','Q E R F'],['World map','M'],['Pause / resume','Esc · P']]
+const keyList=[['Move','W A S D'],['Aim / turn','Mouse · drag · ← ↑ ↓ →'],['Gauntlet Arc','Left click · J'],['Sprint / fast flight','Shift'],['Toggle flight','Space'],['Rise / descend in flight','Z / X'],['Cast abilities','Q E R F'],['World map','M'],['Pause / resume','Esc · P']]
 function show(type){
   current=type
   if(type==='pause')dialog('Paused',action('resume','enter','Resume')+action('map','map','World map')+action('powers','powers','Abilities')+action('controls','controls','Controls')+action('settings','settings','Settings')+action('home','home','Save & exit'),false)
