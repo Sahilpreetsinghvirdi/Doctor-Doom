@@ -281,4 +281,22 @@ export function wilds(ctx) {
       42,
     )
   }
+
+  // Thickets at the tree line, with gaps on both sides of the causeways.
+  for (const [cx, cz] of [
+    [-153, -76],
+    [191, -15],
+    [133, -43],
+    [52, -110],
+    [-17, -105],
+    [23, 226],
+    [-71, 231],
+    [127, 168],
+  ]) {
+    for (let i = 0; i < 43; i++) {
+      const x = cx + range(-23, 23),
+        z = cz + range(-27, 27)
+      if (clear(x, z, 2) && fault(x, z) > 6) tree(x, z, range(4, 15), i % 6 === 0)
+    }
+  }
 }

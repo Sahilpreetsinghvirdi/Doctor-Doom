@@ -46,7 +46,10 @@ export function fault(x, z) {
   const rift = x - 43 - 17 * Math.sin(z * 0.043) - 7 * Math.sin(z * 0.112)
   const left = x + 95 + 26 * Math.cos(z * 0.021) + 6 * Math.sin(z * 0.18)
   const ravine = z + 46 + 13 * Math.cos(x * 0.036) + 3 * Math.sin(x * 0.118)
-  const dist = Math.min(Math.abs(rift), Math.abs(left), Math.abs(ravine))
+  const dist = Math.max(
+    Math.min(Math.abs(rift), Math.abs(left), Math.abs(ravine)),
+    16 - Math.hypot(x - 168, z + 55),
+  )
   return dist - 2.35 + fb(x * 0.139, z * 0.139) * 3.2 + fb(x * 0.37, z * 0.37) * 1.4
 }
 export function height(x, z) {
@@ -78,7 +81,9 @@ export function height(x, z) {
   for (let i = 0; i < sites.length; i++) {
     const s = sites[i],
       ds = (x - s.x) ** 2 + (z - s.z) ** 2
-    if (ds < 1521) y += ([1, 12, 17, 41][i] - y) * smooth(clamp((1521 - ds) / 1280))
+    const radius = [39, 58, 64, 104][i]
+    if (ds < radius * radius)
+      y += ([1, 12, 17, 41][i] - y) * smooth(clamp((radius - Math.sqrt(ds)) / (radius - 16)))
   }
   return y - 0.98 * smooth(clamp(1 - fault(x, z) * 0.33))
 }

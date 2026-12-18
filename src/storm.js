@@ -24,6 +24,14 @@ export function addStorm(scene, time, glow) {
   field.magFilter = field.minFilter = T.LinearFilter
   field.needsUpdate = true
   function plume(x, z, h) {
+    // Keep tall walls of flame clear of the seal platforms and the climb to the throne.
+    if (
+      Math.hypot(x + 172, z + 92) < 22 ||
+      Math.hypot(x - 168, z + 55) < 19 ||
+      Math.hypot(x - 20, z + 151) < 19
+    )
+      return
+    if (z < -65 && z > -135 && Math.abs(x - 16) < 10) return
     const y = height(x, z)
     motes.push([x, y - 0.6, z, h])
     coals.push([x, y + 0.9, z, h * 0.52])
@@ -40,7 +48,7 @@ export function addStorm(scene, time, glow) {
     [34, 89, 11],
     [32, 117, 14],
     [-38, -108, 39],
-    [15, -115, 46],
+    [37, -123, 33],
     [66, -119, 28],
     [-18, 154, 13],
     [6, 166, 12],

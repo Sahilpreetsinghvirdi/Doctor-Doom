@@ -207,6 +207,37 @@ export function architecture(ctx) {
       }
     }
   }
+  const rim = new T.TorusGeometry(1, 0.066, 8, 40),
+    glass = new T.CircleGeometry(1, 48)
+  const amber = new T.MeshBasicMaterial({ color: 0xd16b3c })
+  const glassMat = new T.MeshStandardMaterial({
+    color: 0x493933,
+    emissive: 0x371406,
+    metalness: 0.43,
+    roughness: 0.32,
+  })
+  function windowRose(x, y, z, r) {
+    add(glass, glassMat, x, y, z - 0.03, r, r, r)
+    for (const k of [0.24, 0.79, 1]) add(rim, 'trim', x, y, z + 0.15, r * k, r * k, r * 0.92)
+    for (let j = 0; j < 14; j++) {
+      const a = (TAU * j) / 14
+      const X = x + r * 0.51 * cos(a),
+        Y = y + r * 0.51 * sin(a)
+      add(rim, gold, X, Y, z + 0.24, r * 0.28, r * 0.114, r * 0.26, 0, 0, a)
+      add(glass, amber, X, Y, z + 0.08, r * 0.22, r * 0.08, r * 0.21, 0, 0, a)
+      block(
+        x + r * 0.62 * cos(a + 0.2244),
+        y + r * 0.62 * sin(a + 0.2244),
+        z + 0.1,
+        0.74 * r,
+        0.037 * r,
+        r * 0.14,
+        0,
+        'trim',
+        a + 0.2244,
+      )
+    }
+  }
   function citadel(x, z, scale, y) {
     // Cathedral nave with paired towers and lower flying buttresses.
     const s = scale
@@ -235,9 +266,7 @@ export function architecture(ctx) {
         i % 3 === 0 ? 'coal' : dark,
       )
     }
-    add(new T.TorusGeometry(1, 0.11, 6, 20), 'trim', x, y + 25 * s, z + 20 * s, 4.7 * s, 4.7 * s, 3 * s)
-    for (let i = 0; i < 7; i++)
-      block(x, y + 25 * s, z + 20.24 * s, 9 * s, 0.32 * s, 0.54 * s, 0, 'trim', (PI * i) / 7)
+    windowRose(x, y + 25 * s, z + 20 * s, 4.64 * s)
   }
   citadel(17, -199, 1.18, 38)
   for (const [x, z, w, h] of [
@@ -341,5 +370,47 @@ export function architecture(ctx) {
       range(0.45, 0.92),
       56,
     )
+  }
+
+  // A procession of carved posts marks the final climb. Vary the silhouette of each district.
+  for (let i = 0; i < 13; i++) {
+    const z = -66 - i * 5.3
+    for (const side of [-1, 1]) {
+      const x = spine(z) + side * 5.14,
+        y = surface(x, z)
+      if (i === 4 || i === 10) continue
+      if (i % 4 === 0) statue(x + side * 1.85, z, 5.7, -side * 1.12)
+      else {
+        pedestal(x, z, 1.14, 1.74, y)
+        add(socket, 'roof', x, y + 1.96, z, 1.07, 0.41, 1.07)
+        add(point, 'coal', x, y + 2.35, z, 0.54, 0.63, 0.54)
+        block(x + side * 0.52, y - 0.44, z, 1.38, 2.63, 5.36, 0, 'wall', 0, 0.7)
+      }
+    }
+  }
+  // The western ruined apse and its surviving window.
+  block(-172, 22, -127, 22, 31, 4)
+  windowRose(-172, 31, -124.74, 4.68)
+  for (let i = -3; i <= 3; i++) {
+    const h = 4.2 + Math.sin(i * 2.3) * 3.6
+    block(-172 + i * 2.9, 37 + h * 0.5, -127, 2.85, h, 4, 0, 'wall', 0, 0.86)
+    block(-172 + i * 2.1, 19, -124.85, 1.17, 12, 0.4, 0, dark)
+    solid(-172 + i * 3, -127, 2.48, 38 + h)
+  }
+  for (let k = 0; k < 9; k++) {
+    const a = k * 0.56 - 2.24,
+      x = 168 + Math.sin(a) * 23,
+      z = -55 - Math.cos(a) * 23,
+      y = surface(x, z)
+    const h = 5 + 6 * (1 + Math.cos(k * 3.2))
+    pillar(x, z, y - 3, y + h, 3.2, -a, k % 2 === 0)
+    add(point, 'roof', x, y + h + 2.5, z, 3.4, 5.6, 3.4, -a)
+    if (k % 2 === 0) statue(168 + Math.sin(a) * 18, -55 - Math.cos(a) * 18, 5, -a)
+  }
+  for (let i = -12; i <= 12; i++) {
+    if (Math.abs(i) < 3) continue
+    const z = 146 + Math.cos(i * 0.23) * 12
+    block(i * 4, surface(i * 4, z) + 0.1, z, 3.1, 2.3, 4.2, 0.12, 'wall', 0, 0.81, 135)
+    solid(i * 4, z, 1.64, surface(i * 4, z) + 1.22)
   }
 }

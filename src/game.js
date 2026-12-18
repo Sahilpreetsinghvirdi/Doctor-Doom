@@ -2,7 +2,7 @@ import * as T from 'three'
 import { makeCinema } from './cinema'
 import { createAvatar } from './avatar'
 import { buildWorld } from './world'
-import { spawn, height, clamp, dist, fault } from './terrain'
+import { spawn, clamp, dist, fault } from './terrain'
 import { locomotion } from './motion'
 import { wind, sound } from './audio'
 import { buildBattle } from './battle'
@@ -18,7 +18,10 @@ export async function createGame(target, prefs, onPause, progress) {
     camera = new T.PerspectiveCamera(61, 1, 0.07, 840)
   function resize() {
     let scale = { High: 1.35, Medium: 1, Low: 0.7 }[prefs.quality]
-    renderer.setPixelRatio(Math.min(devicePixelRatio, scale))
+    const pixels = { High: 2450000, Medium: 1700000, Low: 920000 }[prefs.quality]
+    renderer.setPixelRatio(
+      Math.min(devicePixelRatio, scale, Math.sqrt(pixels / (innerWidth * innerHeight))),
+    )
     renderer.setSize(innerWidth, innerHeight)
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
@@ -56,6 +59,7 @@ export async function createGame(target, prefs, onPause, progress) {
   function start(s) {
     Object.assign(state, {
       yaw: s?.yaw ?? 0,
+      incline: 0,
       pitch: 0.086,
       fly: s?.fly ?? false,
       alt: s?.alt ?? 0,
@@ -102,9 +106,16 @@ export async function createGame(target, prefs, onPause, progress) {
       hud.message('Browser storage unavailable   ·   Progress is temporary')
     }
   }
+  function ridge() {
+    start({ ...battle.data(), hp: state.hp, won: state.won })
+    hud.message('Back on the ridge', 2.1)
+    save()
+  }
   function respawn() {
     p.copy(posAt(spawn.x, spawn.z))
     Object.assign(state, { hp: 100, fly: false, alt: 0, dead: false, hit: 0, yaw: 0, pitch: 0.086 })
+    state.incline = state.cast = 0
+    hero.root.rotation.y = PI
     motion.reset()
     battle.clear()
     save()
@@ -173,6 +184,12 @@ export async function createGame(target, prefs, onPause, progress) {
     if (e.button === 0) hold = tap = true
     if (!document.pointerLockElement && canvas.requestPointerLock)
       canvas.requestPointerLock()?.catch(() => {})
+  })
+  // Pointerdown only fires on the first pressed button. Support firing while focusing.
+  canvas.addEventListener('mousedown', (e) => {
+    if (!playing) return
+    if (e.button === 0) hold = tap = true
+    if (e.button === 2) state.aim = true
   })
   canvas.addEventListener(
     'wheel',
@@ -259,7 +276,14 @@ export async function createGame(target, prefs, onPause, progress) {
       hero.root.rotation.y += Math.atan2(sin(diff), cos(diff)) * (1 - Math.exp(-14 * dt))
     }
     const viewYaw = yaw + PI * spin * spin * (3 - 2 * spin)
-    const pitch = state.pitch + m.air * 0.135 * (1 - m.aim) - 0.141 * spin
+    const climb = world.surface(p.x + forward.x * 10, p.z + forward.z * 10) - h
+    const uphill = clamp(Math.atan2(climb, 10) - 0.05, 0, 0.54)
+    state.incline = T.MathUtils.damp(state.incline, uphill, 8, dt)
+    const pitch =
+      state.pitch +
+      m.air * 0.135 * (1 - m.aim) -
+      0.141 * spin -
+      state.incline * (1 - spin) * (1 - m.air) * (1 - m.aim) * 0.84
     m.zoom = T.MathUtils.damp(m.zoom, state.zoom || 0, 12, dt)
     camera.fov = 59 + 9 * m.sprint + 2.5 * m.air - 14 * m.aim - 3 * spin
     camera.updateProjectionMatrix()
@@ -269,7 +293,12 @@ export async function createGame(target, prefs, onPause, progress) {
     )
     const dir = new V(sin(viewYaw) * cos(pitch), -sin(pitch), -cos(viewYaw) * cos(pitch))
     eye.copy(p)
-    eye.y += 1.43 - 0.19 * spin + 0.14 * m.aim - 0.077 * m.fall
+    eye.y +=
+      1.43 -
+      0.19 * spin +
+      0.14 * m.aim -
+      0.077 * m.fall +
+      state.incline * (1 - m.air) * (1 - m.aim) * 0.72
     const shoulder = (0.89 - 0.24 * m.aim + m.lead) * Math.min(1, camera.aspect * 0.84)
     eye.x += cos(viewYaw) * shoulder * (1 - spin)
     eye.z += sin(viewYaw) * shoulder * (1 - spin)
@@ -331,5 +360,5 @@ export async function createGame(target, prefs, onPause, progress) {
   if (import.meta.env.DEV && location.search.includes('debug'))
     window.debug = Object.assign(state, { battle, renderer, frame, press, save, respawn })
   progress(100)
-  return { start, pause, resume, respawn, resize, save, map: hud.map, equip: hero.equip }
+  return { start, pause, resume, ridge, respawn, resize, save, map: hud.map, equip: hero.equip }
 }

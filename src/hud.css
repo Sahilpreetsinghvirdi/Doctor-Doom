@@ -118,6 +118,7 @@
   transform: rotate(45deg);
 }
 .way b {
+  white-space: nowrap;
   background: #19110da8;
   padding: 3px 6px;
   font-weight: 600;

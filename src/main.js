@@ -149,6 +149,7 @@ function show(type) {
       'Paused',
       action('resume', 'enter', 'Resume') +
         action('map', 'map', 'World map') +
+        action('ridge', 'restart', 'Return to the ridge') +
         action('powers', 'powers', 'Abilities') +
         action('controls', 'controls', 'Controls') +
         action('settings', 'settings', 'Settings') +
@@ -275,6 +276,10 @@ function go(id) {
       back()
       break
     case 'resume':
+      resume()
+      break
+    case 'ridge':
+      game.ridge()
       resume()
       break
     case 'retry':

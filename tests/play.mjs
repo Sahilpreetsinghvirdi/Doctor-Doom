@@ -173,6 +173,14 @@ try {
     return visited
   })
   console.log('Flight route OK', route)
+  await page.keyboard.press('p')
+  await page.click('dialog [data-go="ridge"]')
+  assert.ok(
+    await page.evaluate(
+      () => debug.p.z === 128 && debug.won && !debug.fly && debug.battle.data().found.length === 7,
+    ),
+  )
+  console.log('Return to ridge preserves progress')
   await page.close()
   const phone = await visit(true)
   await phone.tap('nav button:first-child')
