@@ -22,9 +22,9 @@ export async function buildWorld(scene,progress){
  // Rotate the panoramic sky so the eclipse sits just east of the citadel.
  const skyGeo=new T.SphereGeometry(710,80,48);skyGeo.scale(-1,1,1)
  const sky=new T.Mesh(skyGeo,new T.MeshBasicMaterial({map:assets.sky,fog:false,toneMapped:false}))
- sky.rotation.order='YXZ';sky.rotation.y=-PI/2+.18;sky.rotation.x=0
+ sky.rotation.order='XYZ';sky.rotation.y=-PI/2+.23;sky.rotation.x=-.205
  scene.add(sky)
- scene.fog=new T.FogExp2(0xad8273,.0058)
+ scene.fog=new T.FogExp2(0x8b7370,.0045)
  const sun=new T.DirectionalLight(0xffbc83,3.15),hemi=new T.HemisphereLight(0xc9dcff,0x8d6451,1.58)
  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00025;sun.shadow.normalBias=.05
  Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:230})
@@ -33,7 +33,7 @@ export async function buildWorld(scene,progress){
  function material(name,color,roughness=.9){
    return new T.MeshStandardMaterial({color,roughness,map:assets[name+'_Diffuse'],normalMap:assets[name+'_nor_gl']})
  }
- const ground=material('rocks_ground_09',0x8d8078),rock=material('rock_face_03',0x736560),wall=material('castle_brick_01',0x706761)
+ const ground=material('rocks_ground_09',0x9f9a97),rock=material('rock_face_03',0x6f6c72),wall=material('castle_brick_01',0x787677)
  const black=material('dark_rock_02',0xa19690),ember=new T.MeshBasicMaterial({color:0xff9b41})
  const time={value:0}
  ground.vertexColors=true
@@ -43,15 +43,15 @@ export async function buildWorld(scene,progress){
    s.fragmentShader='uniform float clock; varying float vHeat; varying vec3 vP;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    if(vHeat>0.0){
      vec2 q=vP.xz;
-     float crust=texture2D(map,q*.24+vec2(.013*clock,-.03*clock)).r;
-     float v=vHeat+crust*.38+.065*sin(q.y*2.0+q.x+clock*2.);
+     float crust=texture2D(map,q*.125+vec2(.013*clock,-.03*clock)).r;
+     float v=vHeat+crust*.53+.06*sin(q.y*.39+q.x*.47+clock*1.2);
      vec3 fire=mix(vec3(1.,.036,.001),vec3(1.,.68,.105),smoothstep(.92,1.2,v));
-     outgoingLight+=vec3(.53,.044,.004)*vHeat*vHeat;
+     outgoingLight+=vec3(.53,.044,.004)*vHeat*vHeat*1.8;
      outgoingLight=mix(outgoingLight,fire,smoothstep(.69,.93,v));
    }
    #include <opaque_fragment>`)
  }
- const plane=new T.PlaneGeometry(860,860,430,430);plane.rotateX(-PI/2)
+ const plane=new T.PlaneGeometry(860,860,344,344);plane.rotateX(-PI/2)
  const {position:p,uv}=plane.attributes,colors=[],heat=[]
  for(let i=0;i<p.count;i++){
    let x=p.getX(i),z=p.getZ(i),h=height(x,z)
@@ -65,7 +65,7 @@ export async function buildWorld(scene,progress){
  progress(62)
  const all=new Map(),tmp=new T.Object3D(),colliders=[]
  function add(geometry,mat,x,y,z,w,h,d,ry=0,rx=0,rz=0,tint=1){
-   const key=geometry.uuid+mat.uuid
+   const key=geometry.uuid+mat.uuid+':'+Math.floor(x/160)+':'+Math.floor(z/160)
    if(!all.has(key))all.set(key,{geometry,mat,items:[]})
    tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz,'YXZ');tmp.scale.set(w,h,d);tmp.updateMatrix()
    all.get(key).items.push([tmp.matrix.clone(),tint])
@@ -81,8 +81,8 @@ export async function buildWorld(scene,progress){
  })
  function solid(x,z,r,top){colliders.push({x,z,r,top})}
  function stone(x,z,s,y=height(x,z),float=false){
-   let h=s*range(.38,1.36)
-   add(rocks[Math.floor(range(0,5))],rock,x,y,z,s,h,s*range(.6,1.2),range(0,TAU),range(-.3,.3),range(-.5,.5),range(.45,1.09))
+   let h=s*range(.32,1.12)
+   add(rocks[Math.floor(range(0,5))],rock,x,y,z,s,h,s*range(.6,1.2),range(0,TAU),range(-.45,.45),range(-.5,.5),range(.45,1.09))
    if(!float&&s>1.25)solid(x,z,s*.79,y+h)
  }
  function open(x,z,margin=0){
@@ -90,17 +90,17 @@ export async function buildWorld(scene,progress){
  }
  for(let i=0;i<3400;i++){
    let x=range(-346,346),z=range(-346,346),s=.3+random()**3*7
-   if(open(x,z,s)||fault(x,z)<0)continue
+   if(dist({x,z},spawn)<17+s||open(x,z,s)||fault(x,z)<0)continue
    stone(x,z,s)
  }
- for(let i=0;i<5200;i++){
+ for(let i=0;i<3600;i++){
    const x=i<2300?range(-55,55):range(-214,214),z=i<2300?range(37,168):range(-214,214)
    const s=.05+random()**3*.68
    stone(x,z,s,height(x,z)-.02)
  }
  for(let i=0;i<450;i++){
-   const a=range(0,TAU),r=range(330,465),s=range(10,48)
-   add(rocks[i%5],rock,r*cos(a),8,r*sin(a),s,s*range(1,3),s,range(0,TAU),0,range(-.2,.2))
+   const a=range(0,TAU),r=range(330,465),s=range(8,27)
+   add(rocks[i%5],rock,r*cos(a),8,r*sin(a),s,s*range(.85,1.8),s,range(0,TAU),0,range(-.2,.2))
  }
  function tower(x,z,w,h,intact){
     let y=height(x,z)-5
@@ -144,13 +144,13 @@ export async function buildWorld(scene,progress){
  }
  for(const [x,z,w,h] of [[-27,50,6,19],[14,42,5,14],[8,-183,15,68],[32,-190,12,76],[55,-179,11,62],[-22,-150,8,47],[62,-136,9,45],[-197,-118,10,51],[-156,-125,9,34],[196,-85,12,42],[144,-75,9,53]])tower(x,z,w,h,true)
  for(let i=0;i<66;i++){
-   let a=range(0,TAU),r=range(96,318),x=r*sin(a),z=r*cos(a)
-   if(!open(x,z,8))tower(x,z,range(4,13),range(17,56),random()>.53)
+   let a=range(0,TAU),r=range(118,318),x=r*sin(a),z=r*cos(a)
+   if(!open(x,z,8)&&dist({x,z},spawn)>62)tower(x,z,range(4,13),range(17,56),random()>.53)
  }
  for(const a of [[-142,26,-.32,9,13,29],[35,13,.32,10,14,26],[-26,-142,.07,8,11,35],[-216,-110,.2,7,11,26],[143,-73,-.5,6,10,20],[-62,173,.9,7,9,15],[-38,93,.16,3,8,12],[13,89,-.24,5,8,16]])arcade(...a)
  for(let i=0;i<124;i++){
    const x=range(-280,280),z=range(-280,280),a=range(0,TAU)
-   if(open(x,z,5))continue
+   if(open(x,z,5)||dist({x,z},spawn)<37)continue
    for(let j=0;j<6;j++){
      let h=range(1,9),X=x+cos(a)*j*1.65,Z=z+sin(a)*j*1.65,Y=height(X,Z)
      add(cube,wall,X,Y+h*.5-1,Z,1.73,h+1,2,-a,0,range(-.08,.08))
@@ -165,7 +165,7 @@ export async function buildWorld(scene,progress){
  for(const {geometry,mat,items} of all.values()){
     const mesh=new T.InstancedMesh(geometry,mat,items.length)
     items.forEach(([m,v],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new C(v,v,v))})
-    mesh.castShadow=mesh.receiveShadow=mat!==ember
+    mesh.castShadow=mesh.receiveShadow=mat!==ember; mesh.computeBoundingSphere()
     scene.add(mesh)
  }
  progress(79)

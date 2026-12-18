@@ -26,8 +26,8 @@ export function fault(x,z){
 export function height(x,z){
  const r=Math.hypot(x,z)
  let y=fb(x*.012,z*.012)*26+fb(x*.033,z*.033)*9+fb(x*.08,z*.08)*2+fb(x*.22,z*.22)*.6
- y+=17*Math.exp(-((x*x+(z-138)**2)/2300))+24*Math.exp(-(((x-20)**2+(z+165)**2)/5400))
- y+=clamp((r-280)/90,0,1.5)*(36+fb(x*.022,z*.022)*80+fb(x*.08,z*.08)*17)
+ y+=19*Math.exp(-((x*x+(z-144)**2)/2300))+24*Math.exp(-(((x-20)**2+(z+165)**2)/5400))
+ y+=clamp((r-280)/90,0,1.5)*(22+fb(x*.022,z*.022)*50+fb(x*.08,z*.08)*9)
  // Keep the arena edges navigable with a shallow approach.
  for(const s of sites){
    const d=(x-s.x)**2+(z-s.z)**2
