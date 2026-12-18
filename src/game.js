@@ -25,6 +25,7 @@ export async function createGame(target,prefs,onPause,progress){
  const handFX=new T.PointLight(0x29ffa2,2,2.5)
  scene.add(handFX)
  const eye=new V(),forward=new V(),right=new V(),goal=new V(),move=new V()
+ const manual=import.meta.env.DEV&&location.search.includes('manual')
  let playing=false,last=0,savetime=0,drag=null,intro=0,hold=false
  const posAt=(x,z,h=0)=>new V(x,height(x,z)+h,z)
  function start(s){
@@ -49,7 +50,7 @@ export async function createGame(target,prefs,onPause,progress){
  }
  function resume(){
    if(playing)return
-   playing=true;last=performance.now();requestAnimationFrame(loop)
+   playing=true;last=performance.now();if(!manual)requestAnimationFrame(loop)
  }
  function press(key){
    if(!playing)return
@@ -85,7 +86,7 @@ export async function createGame(target,prefs,onPause,progress){
  canvas.oncontextmenu=e=>e.preventDefault()
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas||drag!==null)look(e.movementX,e.movementY)})
  document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&playing)onPause()})
- function frame(dt){
+ function frame(dt,render=true){
    state.time+=dt;const t=state.time
    const axis=(a,b)=>+keys.has(a)-keys.has(b)
    intro=Math.max(0,intro-dt)
@@ -147,7 +148,7 @@ export async function createGame(target,prefs,onPause,progress){
    if(state.victory){state.victory=false;state.won=true;onPause('win')}
    hud.draw(spin)
    if((savetime+=dt)>5){save();savetime=0}
-   renderer.render(scene,camera);state.frames++
+   if(render)renderer.render(scene,camera);state.frames++
  }
  function loop(now){
    if(!playing)return

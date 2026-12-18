@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import {createServer} from 'vite'
+import {chromium} from 'playwright-core'
+
+const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'})
+await server.listen()
+const url='http://127.0.0.1:'+server.httpServer.address().port+'/?debug&manual'
+const executablePath=process.env.CHROME_PATH||['/usr/bin/chromium','/usr/bin/google-chrome',chromium.executablePath()].find(path=>existsSync(path))
+const browser=await chromium.launch({executablePath,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+const errors=[]
+async function visit(touch){
+ const page=await browser.newPage({viewport:touch?{width:844,height:390}:{width:900,height:620},hasTouch:touch})
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})
+ await page.goto(url)
+ await page.waitForSelector('nav button')
+ await page.evaluate(()=>localStorage.setItem('ash-options',JSON.stringify({quality:'Low',sound:0})))
+ await page.reload()
+ return page
+}
+const check=async(page,select,what)=>assert.match(await page.locator(select).innerText(),what)
+try {
+ const page=await visit(false)
+ await page.locator('nav button').nth(1).click()
+ await check(page,'dialog',/Doomfall/)
+ await page.keyboard.press('Escape')
+ await page.locator('nav button').nth(2).click()
+ await check(page,'dialog',/Shift/)
+ await page.keyboard.press('Escape')
+ await page.locator('nav button').nth(3).click()
+ await page.selectOption('#quality','Medium')
+ await page.selectOption('#quality','Low')
+ await page.keyboard.press('Escape')
+ await page.locator('nav button').first().click()
+ await page.waitForFunction(()=>window.debug)
+ // Draw one WebGL frame, then simulate the route in fixed time without waiting on GPU readbacks.
+ await page.evaluate(()=>{debug.frame(.016);window.simulate=n=>{for(let i=0;i<n;i++)debug.frame(.05,false)}})
+ assert.ok(await page.evaluate(()=>debug.renderer.info.render.triangles>30000))
+ await page.keyboard.down('w');await page.evaluate(()=>simulate(10));await page.keyboard.up('w')
+ assert.ok(await page.evaluate(()=>debug.p.z<126))
+ await page.keyboard.press('Space')
+ await page.keyboard.down('z');await page.evaluate(()=>simulate(5));await page.keyboard.up('z')
+ assert.ok(await page.evaluate(()=>debug.fly&&debug.alt>5))
+ await page.keyboard.press('q')
+ assert.ok(await page.evaluate(()=>debug.p.z<113))
+ await page.keyboard.press('m')
+ await check(page,'dialog',/Fallen Gate/)
+ await page.keyboard.press('m')
+ await page.keyboard.press('p')
+ await check(page,'dialog',/Save & exit/)
+ await page.click('[data-go="home"]')
+ await check(page,'nav button:first-child',/continue/i)
+ const pos=await page.evaluate(()=>debug.p.toArray())
+ await page.click('nav button:first-child')
+ assert.equal(await page.evaluate(()=>debug.p.z),pos[2])
+ console.log('Menus, rendered frame, travel, map and checkpoint OK')
+ await page.evaluate(()=>{debug.battle.damage(110);simulate(1)})
+ await check(page,'dialog',/Rise again/)
+ await page.click('[data-go="retry"]')
+ assert.equal(await page.evaluate(()=>debug.hp),100)
+ // Tests jump between arenas, then win using normal damage, cooldown and objective logic.
+ const story=await page.evaluate(async()=>{
+   const {sites,relics,height}=await import('/src/terrain.js')
+   const d=debug
+   for(const [x,z] of relics){d.p.set(x,height(x,z),z);simulate(1)}
+   if(d.battle.data().found.length!==7)throw Error('Missed a relic')
+   for(let i=0;i<4;i++){
+     const site=sites[i]
+     d.p.set(site.x,height(site.x,site.z+3),site.z+3)
+     d.keys.add('KeyJ')
+     for(let n=0;n<650;n++){
+       const foe=d.battle.enemies.find(e=>e.site===i&&e.hp>0)
+       if(!foe)break
+       d.yaw=Math.atan2(foe.pos.x-d.p.x,d.p.z-foe.pos.z)
+       d.press('KeyE');d.press('KeyF');d.press('KeyR');simulate(1)
+       if(d.dead)throw Error('Died in arena '+i)
+     }
+     d.keys.delete('KeyJ')
+     if(i<3&&!d.battle.data().broken.includes(i))throw Error('Seal failed '+i)
+     if(i<3)simulate(180)
+   }
+   return JSON.parse(localStorage.getItem('cinderfall'))
+ })
+ assert.equal(story.won,true)
+ assert.equal(story.broken.length,3)
+ await check(page,'dialog',/Free roam/)
+ await page.click('[data-go="resume"]')
+ await page.evaluate(()=>simulate(1))
+ await check(page,'.quest',/Free roam/i)
+ await page.reload()
+ await page.click('nav button:first-child')
+ await page.waitForFunction(()=>window.debug)
+ assert.ok(await page.evaluate(()=>debug.won&&debug.battle.data().found.length===7))
+ console.log('Death, respawn, all relics, all three seals, boss, free roam and reload OK')
+ await page.close()
+ const phone=await visit(true)
+ await phone.tap('nav button:first-child')
+ await phone.waitForFunction(()=>window.debug)
+ await phone.tap('[data-power="5"]')
+ assert.ok(await phone.evaluate(()=>debug.fly))
+ await phone.tap('#worldmap')
+ await check(phone,'dialog',/Black Throne/)
+ console.log('Touch flight and map OK')
+ assert.deepEqual(errors,[])
+}finally{
+ await browser.close()
+ await server.close()
+}
