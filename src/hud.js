@@ -22,7 +22,7 @@ export function makeHud(target, state, battle, onPause) {
  <div class="look"></div><div class="pad"><i></i></div>
  <div id="flight"><button data-hold="KeyZ">↑</button><button data-hold="KeyX">↓</button></div>
  <button data-hold="ShiftLeft" id="boost">Boost</button>
- <div class="hint">Click to aim &nbsp; · &nbsp; V reverse view &nbsp; · &nbsp; H hide HUD</div>`
+ <div class="hint">RMB focus &nbsp; · &nbsp; Wheel zoom &nbsp; · &nbsp; H hide HUD</div>`
   const bars = Array.from({ length: 25 }, () => {
     const bar = document.createElement('div')
     bar.innerHTML = '<i></i>'
@@ -100,6 +100,7 @@ export function makeHud(target, state, battle, onPause) {
   function draw(spin) {
     const { p, camera, time } = state
     el.classList.toggle('clean', hidden)
+    el.classList.toggle('focus', !!state.aim || state.keys.has('KeyC'))
     el.classList.toggle('intro', spin > 0.08)
     if (hidden) return
     const { broken, found } = battle.data(),
@@ -140,6 +141,8 @@ export function makeHud(target, state, battle, onPause) {
     $('.hint').hidden = time > 12
     slot.forEach((b, i) => {
       const left = battle.cd[i] || 0
+      b.classList.toggle('pressed', i === state.used && time - state.usedAt < 0.18)
+      b.style.setProperty('--charge', 100 - (100 * left) / (battle.cooldowns[i] || 1) + '%')
       b.classList.toggle('cooling', left > 0 && i !== 0)
       b.classList.toggle('on', (i === 5 && state.fly) || (i === 2 && battle.ward > 0))
       b.querySelector('span').textContent = i !== 0 && left ? Math.ceil(left) : ''
@@ -155,7 +158,8 @@ export function makeHud(target, state, battle, onPause) {
       const v = e.pos.clone()
       v.y += 2.1
       v.project(camera)
-      b.hidden = v.z > 1 || v.z < 0 || v.y > 0.88
+      b.hidden =
+        v.z > 1 || v.z < 0 || v.y > 0.88 || (v.x > -0.37 && v.x < -0.06 && v.y < 0.19 && v.y > -0.65)
       b.style.left = (1 + v.x) * 50 + '%'
       b.style.top = (1 - v.y) * 50 + '%'
       b.firstChild.style.width = clamp(e.hp / e.max) * 100 + '%'

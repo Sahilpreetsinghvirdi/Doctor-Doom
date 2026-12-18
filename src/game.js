@@ -60,6 +60,8 @@ export async function createGame(target, prefs, onPause, progress) {
       fly: s?.fly ?? false,
       alt: s?.alt ?? 0,
       hp: s?.hp > 0 ? s.hp : 100,
+      used: -1,
+      usedAt: -10,
       spell: 0,
       aim: false,
       cast: 0,
@@ -129,6 +131,8 @@ export async function createGame(target, prefs, onPause, progress) {
     intro = 0
     if (key === 'Space') {
       state.fly = !state.fly
+      state.used = 5
+      state.usedAt = state.time
       state.alt = state.fly ? Math.max(4.8, state.alt) : 0
       motion.launch()
       sound('fly')

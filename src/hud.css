@@ -101,7 +101,7 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  font-size: 25px;
+  font-size: 20px;
 }
 .way {
   text-align: center;
@@ -223,13 +223,13 @@
   opacity: 0.23;
 }
 .toast {
-  bottom: 21%;
+  bottom: 18%;
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
   background: linear-gradient(90deg, transparent, #0b080cc2 19%, #0b080cc2 81%, transparent);
-  padding: 11px 60px;
-  font: 500 16px var(--serif);
+  padding: 7px 40px;
+  font: 500 15px var(--serif);
 }
 .hint {
   right: 3%;
@@ -275,8 +275,9 @@
     transform: none;
   }
   .toast {
-    width: 84%;
-    bottom: 23%;
+    width: max-content;
+    max-width: 80%;
+    bottom: 18%;
   }
   .avatar {
     width: 47px;
@@ -406,4 +407,93 @@
   #flight {
     bottom: 15%;
   }
+}
+
+#hud .powers button {
+  border-radius: 50%;
+  border-color: #d3b783c7;
+  background: radial-gradient(ellipse at top, #10372ef2, #060c0cf5 74%);
+  outline: 1px solid #c49d653d;
+  outline-offset: 3px;
+  transition:
+    transform 0.18s,
+    box-shadow 0.21s,
+    border-color 0.2s;
+}
+#hud .powers button svg {
+  transition:
+    opacity 0.25s,
+    filter 0.25s;
+}
+#hud .powers button.pressed,
+#hud .powers button.on {
+  box-shadow:
+    inset 0 0 17px #1ee49388,
+    0 0 13px #38fb9777;
+  border-color: #7ffdc4;
+}
+#hud .powers button.pressed {
+  transform: scale(0.89);
+  transition: transform 0.075s;
+}
+#hud .powers button.cooling::after {
+  position: absolute;
+  content: '';
+  inset: -4px;
+  border-radius: inherit;
+  background: conic-gradient(#b5fbd4 var(--charge), transparent 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
+}
+#hud .powers button kbd {
+  bottom: -17px;
+}
+#hud .reticle {
+  transition:
+    font-size 0.21s,
+    color 0.17s;
+}
+#hud.focus .reticle {
+  font-size: 28px;
+  color: #99ffcd;
+}
+.reticle::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  border: 1px solid #ffe9b9bb;
+  width: 41px;
+  height: 41px;
+  border-radius: 100%;
+  transform: translate(-50%, -50%) scale(1.4);
+  opacity: 0;
+  transition:
+    transform 0.22s,
+    opacity 0.26s;
+}
+#hud.focus .reticle::after {
+  transform: translate(-50%, -50%);
+  opacity: 1;
+}
+@media (min-width: 760px) and (pointer: fine) {
+  .powers {
+    gap: 16px;
+  }
+  .toast {
+    top: calc(5% + 59px);
+    left: 3.5%;
+    bottom: auto;
+    text-align: left;
+    transform: none;
+    max-width: 35vw;
+    background: linear-gradient(90deg, #0b0b0bb0 35%, transparent);
+    padding: 5px 20px 6px 17px;
+    font:
+      500 15px Barlow,
+      sans-serif;
+    color: #ffedd7;
+  }
+}
+#hud.clean button,
+#hud.clean .pad {
+  pointer-events: none;
 }

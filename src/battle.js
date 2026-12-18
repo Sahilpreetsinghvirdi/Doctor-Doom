@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { height, sites, dist, clamp, TAU, relics, seedRandom } from './terrain'
+import { sigilTexture, aegis } from './sorcery'
 import { sound } from './audio'
 const V = T.Vector3,
   { sin, cos, PI } = Math
@@ -27,19 +28,35 @@ export function buildBattle(state) {
     taunted = false,
     info = () => {}
   const basic = (color) => new T.MeshBasicMaterial({ color })
-  const warningMat = new T.MeshBasicMaterial({
-    color: fire,
-    transparent: true,
-    opacity: 0.34,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
-  })
+  const sealMap = sigilTexture(),
+    disc = new T.PlaneGeometry(2, 2)
+  function magic(color, opacity = 1) {
+    return new T.MeshBasicMaterial({
+      map: sealMap,
+      color,
+      opacity,
+      transparent: true,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      side: T.DoubleSide,
+    })
+  }
+  const warningMat = magic(0xff5722, 0.82),
+    runeMat = magic(0x49ffb1, 0.91)
   const iron = new T.MeshStandardMaterial({ color: 0x35404a, metalness: 0.64, roughness: 0.38 })
   const brass = new T.MeshStandardMaterial({ color: 0xb18c5f, metalness: 0.51, roughness: 0.39 })
   const green = basic(mint),
     orange = basic(fire),
     ice = basic(blue),
     white = basic(0xfff5c4)
+  const plasma = basic(new T.Color(0.58, 3.8, 1.64))
+  const plasmaRim = new T.MeshBasicMaterial({
+    color: mint,
+    opacity: 0.28,
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  })
   const orb = new T.IcosahedronGeometry(1, 2),
     gem = new T.OctahedronGeometry(1),
     band = new T.TorusGeometry(1, 0.026, 6, 48)
@@ -88,15 +105,22 @@ export function buildBattle(state) {
   function effect(node, duration, fn, done) {
     effects.push({ node, age: 0, duration, fn, done })
   }
-  function arc(a, b, color = mint, size = 0.05) {
+  function arc(a, b, color = mint, size = 0.05, trackHand = false) {
     const g = group(scene),
-      steps = clamp(Math.ceil(a.distanceTo(b) / 1.7), 4, 36),
-      mat = color === mint ? green : color === blue ? ice : orange
-    let prev = a.clone()
+      steps = clamp(Math.ceil(a.distanceTo(b) / 1.07), 6, 46),
+      mat = color === mint ? plasma : color === blue ? ice : orange
+    let prev = a.clone(),
+      first,
+      point
     for (let i = 1; i <= steps; i++) {
       const end = a.clone().lerp(b, i / steps)
       if (i < steps) end.add(new V().randomDirection().multiplyScalar(Math.min(1.85, steps * 0.035)))
-      line(g, prev, end, size, mat)
+      const bolt = line(g, prev, end, size * (0.42 + 0.31 * rand()), mat)
+      if (i === 1) {
+        first = bolt
+        point = end
+      }
+      if (color === mint && size < 0.1 && i > 1) line(g, prev, end, size * 1.37, plasmaRim)
       if (i % 4 === 1)
         line(
           g,
@@ -107,12 +131,22 @@ export function buildBattle(state) {
         )
       prev = end
     }
-    effect(g, 0.19, (u) => (g.visible = u < 0.52 || u > 0.76))
+    effect(g, 0.18, (u) => {
+      if (trackHand) {
+        const origin = hero.hand.getWorldPosition(new V()),
+          d = point.clone().sub(origin)
+        first.position.lerpVectors(origin, point, 0.5)
+        first.scale.y = d.length()
+        first.quaternion.setFromUnitVectors(new V(0, 1, 0), d.normalize())
+      }
+      g.visible = u < 0.58 || u > 0.74
+      for (const m of g.children) m.scale.z = m.scale.x = Math.max(0.002, size * (1 - u) * 0.86)
+    })
   }
   function burst(pos, color, r) {
     const g = group(scene, pos),
       flare = halo(g, color, r * 2.5)
-    const m = put(g, band, color === mint ? green : color === blue ? ice : orange)
+    const m = put(g, disc, color === mint ? runeMat : warningMat)
     m.rotation.x = PI / 2
     const bits = []
     for (let j = 0; j < 18; j++) {
@@ -123,7 +157,8 @@ export function buildBattle(state) {
     effect(g, 0.54, (u) => {
       flare.scale.setScalar(r * 3 * (1 - u) ** 2)
       m.scale.setScalar(r * Math.sqrt(u))
-      m.visible = u < 0.63
+      m.rotation.z = u * 0.84
+      m.visible = u < 0.59
       for (const [b, vel] of bits) {
         b.position.copy(vel).multiplyScalar(u)
         b.position.y -= u * u * 2
@@ -131,32 +166,59 @@ export function buildBattle(state) {
       }
     })
   }
+  const hoop = new T.TorusGeometry(1, 0.065, 8, 48),
+    lens = new T.SphereGeometry(1, 24, 12)
+  const fin = new T.CylinderGeometry(0.04, 0.56, 1, 5, 1)
+  const plateMat = new T.MeshStandardMaterial({
+    color: 0x91867d,
+    metalness: 0.8,
+    roughness: 0.34,
+    normalMap: world.assets.trimN,
+    normalScale: new T.Vector2(0.22, 0.22),
+  })
+  const eyeFire = basic(new T.Color(3, 0.37, 0.024)),
+    eyeIce = basic(new T.Color(0.23, 1.7, 3))
   function sentinel(x, z, site, boss = false) {
     const node = group(scene, at(x, z, 2)),
       shell = group(node),
       level = site < 0 ? 0 : site + 1
     const color = boss ? blue : fire,
       hot = boss ? ice : orange
-    put(node, orb, iron, 0, 0, 0, 0.75, 0.86, 0.75)
-    put(node, gem, hot, 0, 0, 0.62, 0.39, 0.53, 0.3)
-    put(node, gem, white, 0, 0, 0.87, 0.13, 0.28, 0.12)
-    halo(node, color, 3.7).position.z = 0.97
-    for (let j = 0; j < 8; j++) {
-      const a = (j * PI) / 4
+    const core = boss ? eyeIce : eyeFire
+    put(node, lens, iron, 0, 0, 0, 0.76, 0.79, 0.74)
+    put(node, hoop, brass, 0, 0, 0.49, 0.65)
+    put(node, hoop, plateMat, 0, 0, 0.62, 0.52)
+    put(node, hoop, core, 0, 0, 0.68, 0.43)
+    put(node, lens, core, 0, 0, 0.69, 0.36, 0.36, 0.15)
+    put(node, lens, white, 0, 0, 0.82, 0.081, 0.25, 0.065)
+    const flare = halo(node, color, 3.28)
+    flare.position.z = 0.97
+    for (let j = 0; j < 12; j++) {
+      const a = (j * PI) / 6
       const plate = put(
         shell,
-        gem,
-        j % 2 ? iron : brass,
-        sin(a) * 1.09,
-        cos(a) * 1.09,
+        fin,
+        j % 3 ? plateMat : brass,
+        sin(a) * 1.01,
+        cos(a) * 1.01,
         0,
-        0.25,
-        j % 2 ? 0.55 : 0.8,
-        0.37,
+        0.41,
+        j % 3 ? 0.93 : 1.53,
+        0.67,
       )
-      plate.rotation.z = -a
+      plate.rotation.set(-0.41, 0, -a + 0.21, 'ZXY')
+      put(shell, gem, hot, sin(a) * 0.84, cos(a) * 0.84, 0.18, 0.064, 0.19, 0.075).rotation.z = -a
     }
-    put(shell, band, hot, 0, 0, 0, 0.96)
+    put(shell, hoop, brass, 0, 0, -0.34, 1.04)
+    const gimbal = put(node, hoop, plateMat, 0, 0, 0, 0.94)
+    put(gimbal, band, core, 0, 0, 0.065, 0.98)
+    put(gimbal, hoop, brass, 0, 0, -0.09, 0.94)
+    for (const side of [-1, 1]) {
+      const brow = put(node, lens, plateMat, 0.35 * side, 0.34, 0.55, 0.51, 0.13, 0.2)
+      brow.rotation.z = side * 0.49
+      const fang = put(node, fin, brass, 0.36 * side, -0.52, 0.48, 0.22, 0.76, 0.38)
+      fang.rotation.set(0.19, 0, PI + side * 0.24)
+    }
     if (boss) {
       node.scale.setScalar(2.45)
       for (let s of [-1, 1])
@@ -189,6 +251,8 @@ export function buildBattle(state) {
     let hp = boss ? 1150 : 70 + level * 18
     enemies.push({
       node,
+      flare,
+      gimbal,
       shell,
       site,
       boss,
@@ -233,35 +297,10 @@ export function buildBattle(state) {
     items.push(n)
   }
   const shield = group(hero.root, new V(0, 1, 0))
-  put(
-    shield,
-    new T.IcosahedronGeometry(1.55, 1),
-    new T.MeshBasicMaterial({ color: mint, wireframe: true, transparent: true, opacity: 0.32 }),
-  )
-  put(
-    shield,
-    orb,
-    new T.MeshBasicMaterial({ color: mint, transparent: true, opacity: 0.1, depthWrite: false }),
-    0,
-    0,
-    0,
-    1.55,
-  )
+  const barrier = aegis(shield)
   const runes = group(scene)
-  for (let i = 0; i < 3; i++) put(runes, band, green, 0, 0, 0, 0.19 + i * 0.065)
-  for (let i = 0; i < 10; i++)
-    put(
-      runes,
-      gem,
-      green,
-      cos(i * 0.628) * 0.26,
-      sin(i * 0.628) * 0.26,
-      0,
-      0.018,
-      0.045,
-      0.012,
-    ).rotation.z = i * 0.628
-  halo(runes, mint, 1.2)
+  put(runes, disc, runeMat, 0, 0, 0, 0.36)
+  halo(runes, mint, 1.15)
   const stars = new T.BufferGeometry(),
     embers = new Float32Array(1800)
   for (let i = 0; i < embers.length; i++) embers[i] = rand() * 40 - 20
@@ -350,8 +389,8 @@ export function buildBattle(state) {
       let d = e.pos.distanceTo(p)
       if (e.hp <= 0 || d > 55) continue
       let dot = e.pos.clone().sub(camera.position).normalize().dot(ray)
-      let score = dot - d * 0.002
-      if (score > high && (dot > 0.81 || d < 12)) {
+      let score = dot - d * (state.aim || state.keys.has('KeyC') ? 0.00021 : 0.002)
+      if (score > high && (state.aim || state.keys.has('KeyC') ? dot > 0.98 : dot > 0.81 || d < 12)) {
         result = e
         high = score
       }
@@ -362,6 +401,8 @@ export function buildBattle(state) {
   function press(key) {
     const n = keys.indexOf(key)
     if (n < 0 || cd[n] > 0 || state.dead) return
+    state.used = n
+    state.usedAt = state.time
     cd[n] = cooldowns[n]
     state.cast = 1
     state.spell = n
@@ -372,7 +413,7 @@ export function buildBattle(state) {
       let goal = aim
         ? aim.pos.clone()
         : camera.getWorldDirection(new V()).multiplyScalar(44).add(camera.position)
-      arc(hand, goal)
+      arc(hand, goal, mint, 0.05, true)
       burst(goal, mint, 1.4)
       sound('bolt')
       hit(aim, 26)
@@ -408,15 +449,33 @@ export function buildBattle(state) {
       end.y = height(end.x, end.z) + 0.5
       const g = group(scene),
         start = end.clone().add(new V(10, 55, 10))
-      put(g, orb, orange, 0, 0, 0, 2)
+      put(g, orb, iron, 0, 0, 0, 2.12)
+      for (let j = 0; j < 14; j++) {
+        const a = (TAU * j) / 14
+        const shard = put(
+          g,
+          gem,
+          j % 3 ? eyeFire : brass,
+          1.87 * sin(a),
+          rand() * 2,
+          1.87 * cos(a),
+          0.51,
+          rand() * 3 + 1,
+          0.68,
+        )
+        shard.rotation.z = -0.19
+      }
       halo(g, fire, 18)
-      const warning = put(scene, band, warningMat, end.x, end.y, end.z, 13)
+      const warning = put(scene, disc, warningMat, end.x, end.y, end.z, 13)
       warning.rotation.x = PI / 2
       warning.scale.z = 0.2
       effect(
         g,
         0.74,
-        (u) => g.position.lerpVectors(start, end, u * u),
+        (u) => {
+          g.position.lerpVectors(start, end, u * u)
+          g.rotation.y = u * 7
+        },
         () => {
           burst(end, fire, 16)
           state.shake = 0.61
@@ -424,7 +483,10 @@ export function buildBattle(state) {
           for (const e of enemies) if (dist(e.pos, end) < 16) hit(e, 132)
         },
       )
-      effect(warning, 0.74, () => {})
+      effect(warning, 0.74, (u) => {
+        warning.rotation.z = u * 1.2
+        warning.scale.setScalar(15 - u * 3)
+      })
     }
     if (n === 4) {
       if (!taunted) {
@@ -461,21 +523,23 @@ export function buildBattle(state) {
     regen -= dt
     state.hit = Math.max(0, state.hit - dt)
     if (regen < 0 && state.hp > 0) state.hp = Math.min(100, state.hp + dt * 2.6)
-    shield.visible = ward > 0
-    shield.rotation.y = t * 1.5
+    barrier(t, ward)
     runes.visible = state.cast > 0 || state.fly
     hero.hand.getWorldPosition(runes.position)
     runes.quaternion.copy(camera.quaternion)
     runes.rotateZ(t * 4)
     runes.scale.setScalar(0.49 + 0.6 * state.cast)
     for (let i = 0; i < cd.length; i++) cd[i] = Math.max(0, cd[i] - dt)
-    if (firing) press('KeyJ')
+    if (firing && (state.cast < 0.23 || state.spell === 0)) press('KeyJ')
     for (const e of enemies) {
       if (e.hp <= 0) continue
       const d = dist(e.pos, p)
       e.node.visible = d < 160
       if (!e.node.visible) continue
-      e.shell.rotation.z = t * 0.56 + e.seed
+      e.shell.rotation.z = t * 0.34 + e.seed
+      e.gimbal.rotation.set(0.35 * sin(1.8 * t + e.seed), t * 1.5, 0.54)
+      const charge = clamp(1 - e.shot * 1.85)
+      e.flare.scale.setScalar(2.35 + charge * 3 + e.hit * 23)
       e.hit = Math.max(0, e.hit - dt)
       e.node.scale.setScalar((e.boss ? 2.45 : 1) * (1 + e.hit))
       e.node.lookAt(p.x, p.y + 1, p.z)

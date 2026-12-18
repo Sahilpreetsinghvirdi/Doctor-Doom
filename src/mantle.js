@@ -79,7 +79,7 @@ export async function mantle() {
     // Pin each strip to a moving shoulder. Waves travel toward the hem as airspeed rises.
     for (let j = 0; j <= 56; j++) {
       const u = j / 28 - 1
-      pin.set(u * 136, 206 - 12 * u * u, -80 + 24 * u * u - 6 * cos(18 * u)).applyMatrix4(matrix)
+      pin.set(u * 136, 206 - 12 * u * u, -93 + 32 * u * u - 6 * cos(18 * u)).applyMatrix4(matrix)
       const tear = 13 * sin(37 * u) + 5 * cos(83 * u) + 18 * cos(7 * u) + 18 * Math.pow(sin(21 * u), 8)
       for (let i = 0; i <= 32; i++) {
         const v = i / 32,
@@ -94,12 +94,13 @@ export async function mantle() {
           pin.x + u * (98 * v + 51 * q) * flare + q * (98 * sweep + 32 * billow + 56 * drag - 202 * gust)
         const y =
           pin.y -
-          v * 738 +
+          v * 701 +
+          102 * drag * Math.sin(2.85 * v) +
           q * (29 * billow + tear * Math.pow(v, 4) + drag * 479 + 54 * air + u * gust * 90) +
           16 * v * pleat
         const z =
           pin.z -
-          78 * sin(2.2 * v) -
+          (92 + drag * 65) * sin(2.2 * v) -
           v * (76 + drag * 576 + 18 * air) -
           (10 + 22 * v) * pleat -
           v * 38 * billow +
