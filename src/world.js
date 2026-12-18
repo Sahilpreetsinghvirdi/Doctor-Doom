@@ -1,3 +1,4 @@
+import {art} from './assets'
 import * as T from 'three'
 import {addStorm} from './storm'
 import {TAU,clamp,seedRandom,fb,height,fault,sites,dist,spawn,relics} from './terrain'
@@ -15,7 +16,7 @@ export async function buildWorld(scene,progress){
  const tile=new T.TextureLoader(),assets={}
  let done=0
  await Promise.all(['sky',...['rocks_ground_09','rock_face_03','dark_rock_02','castle_brick_01'].flatMap(n=>[n+'_Diffuse',n+'_nor_gl'])].map(async key=>{
-   let t=await tile.loadAsync('./art/'+key+(key==='sky'?'.png':'.jpg'))
+   let t=await tile.loadAsync(art(key+(key==='sky'?'.png':'.jpg')))
    if(!key.endsWith('gl'))t.colorSpace=T.SRGBColorSpace
    t.wrapS=t.wrapT=T.RepeatWrapping
    t.anisotropy=4;assets[key]=t;progress(++done*6)

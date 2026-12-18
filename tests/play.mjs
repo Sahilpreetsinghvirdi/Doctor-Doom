@@ -93,6 +93,28 @@ try {
  await page.waitForFunction(()=>window.debug)
  assert.ok(await page.evaluate(()=>debug.won&&debug.battle.data().found.length===7))
  console.log('Death, respawn, all relics, all three seals, boss, free roam and reload OK')
+ // Resume in free roam and cross the map with regular movement controls.
+ const route=await page.evaluate(async()=>{
+   const {sites,dist}=await import('/src/terrain.js')
+   let d=debug
+   const step=()=>d.frame(.05,false)
+   if(!d.fly)d.press('Space')
+   d.keys.add('KeyZ')
+   for(let i=0;i<100;i++)step()
+   d.keys.delete('KeyZ')
+   d.keys.add('KeyW');d.keys.add('ShiftLeft')
+   const visited=[]
+   for(const s of sites){
+     for(let k=0;k<220&&dist(d.p,s)>3;k++){
+       d.yaw=Math.atan2(s.x-d.p.x,d.p.z-s.z)
+       step()
+     }
+     if(dist(d.p,s)>3)throw Error('Flight blocked at '+s.name)
+     visited.push(s.name)
+   }
+   return visited
+ })
+ console.log('Flight route OK',route)
  await page.close()
  const phone=await visit(true)
  await phone.tap('nav button:first-child')

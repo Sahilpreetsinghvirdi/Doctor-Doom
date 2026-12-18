@@ -1,10 +1,11 @@
+import {art} from './assets'
 import * as T from 'three'
 import {TAU} from './terrain'
 const {sin,cos,abs,pow}=Math
 // Joint locations and plate profiles are measured in half-resolution reference pixels.
 // Each ring has its own center, depth, width and armor UV strip.
 export async function createDoom(){
- const map=await new T.TextureLoader().loadAsync('./art/armor.png')
+ const map=await new T.TextureLoader().loadAsync(art('armor.png'))
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const armor=new T.MeshStandardMaterial({map,roughness:.38,metalness:.38,side:T.DoubleSide})
  const cloth=new T.MeshStandardMaterial({map,color:0xcfffdd,roughness:.87,side:T.DoubleSide})

@@ -1,12 +1,13 @@
 {
-  "name": "cinderfall",
+  "name": "doctor-doom-reign-of-ash",
   "version": "0.1.0",
-  "description": "",
+  "description": "A third-person sorcery game in the Ashlands",
   "scripts": {
     "test": "node tests/play.mjs",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "offline": "node scripts/offline.mjs"
   },
   "type": "module",
   "dependencies": {
@@ -16,9 +17,10 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "fflate": "^0.8.4",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
     "vite": "^7.3.8"
   },
-  "private": "true"
+  "private": true
 }
