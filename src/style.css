@@ -13,7 +13,6 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid 
 button svg{width:1.2em;height:1.2em;vertical-align:middle}
 [hidden]{display:none!important}
 #menu,#game,#loading,#sparks{position:fixed;inset:0;width:100%;height:100%}
-#menu{background:linear-gradient(90deg,#03040970,transparent 60%),linear-gradient(0deg,#060608da,transparent 17%),url('/art/doom.webp') left center/cover}
 #front{position:absolute;left:7.4vw;top:50%;transform:translateY(-52%);width:calc(45 * var(--size))}
 header{display:flex;flex-direction:column;align-items:center;width:100%;filter:drop-shadow(0 3px 13px #0009)}
 .crest,.subtitle{display:flex;align-items:center;justify-content:center}
@@ -72,7 +71,6 @@ progress::-webkit-progress-bar{background:#38261f}
 progress::-webkit-progress-value{background:var(--gold)}
 @media(max-aspect-ratio:1/1){
 :root{--size:1.8vw}
-#menu{background-position:72% center;background-image:linear-gradient(0deg,#040406ed 5%,#04040677 50%,transparent 86%),url('/art/doom.webp')}
 #front{top:auto;bottom:10%;transform:none;left:9.5%}
 nav{margin:6vh auto 0;align-items:center}
 nav button{height:clamp(42px,7vh,62px);font-size:clamp(17px,2.5vh,21px)}
@@ -80,11 +78,13 @@ nav button{height:clamp(42px,7vh,62px);font-size:clamp(17px,2.5vh,21px)}
 }
 @media(pointer:coarse),(max-width:600px){.hints{display:none}footer{justify-content:flex-end}}
 @media(max-height:520px){nav{gap:2px;margin-top:4vh}nav button{height:9.5vh;font-size:15px}footer{bottom:2%}.hints{display:none}.x{top:14px}}
-#menu{background:#030709;isolation:isolate}
+#menu{background:#030709;isolation:isolate;overflow:hidden}
 #menu:before,#menu:after{content:'';position:absolute;inset:0;z-index:-1}
 #menu:before{background:url('/art/doom.webp') 50% 32%/cover;left:21%;width:100%;transform:scale(1.19);transform-origin:50% 0%;mask-image:linear-gradient(90deg,transparent,#000 28%)}
 #menu:after{background:linear-gradient(0deg,#01070ae0,transparent 21%),linear-gradient(90deg,#01050866,#03090a82 36%,transparent 65%)}
 @media(max-aspect-ratio:1/1){
+#utility{right:auto;left:5%;top:3.5vh;gap:10px}
+#utility button{width:36px;height:36px}
 #menu:before{left:0;transform:scale(.85);transform-origin:50% top;mask-image:linear-gradient(0deg,transparent 15%,#000 65%);width:120%;margin-left:-10%}
 #menu:after{background:linear-gradient(0deg,#020909 10%,#010609b5 49%,transparent 80%)}
 }

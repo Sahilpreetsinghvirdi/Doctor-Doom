@@ -75,10 +75,10 @@ export function makeHud(target,state,battle,onPause){
    $('.quest span').textContent=obj?obj.name+'   ·   '+(d<35&&index<3?(guards?guards+' sentinels left':'Approach the seal'):Math.round(d)+' m'):'Free roam'
    $('.way').hidden=!obj||d<13
    if(obj){
-     const screen=new T.Vector3(obj.x,height(obj.x,obj.z)+22,obj.z).project(camera)
+     const screen=new T.Vector3(obj.x,height(obj.x,obj.z)+30,obj.z).project(camera)
      const a=Math.atan2(obj.x-p.x,p.z-obj.z)-state.yaw
      const x=screen.z>1?(Math.sin(a)>0?94:6):clamp((1+screen.x)*50,6,94)
-     $('.way').style.left=x+'%';$('.way').style.top=(screen.z>1?45:clamp((1-screen.y)*50,19,68))+'%'
+     $('.way').style.left=x+'%';$('.way').style.top=(screen.z>1?45:clamp((1-screen.y)*50,19,x>33&&x<54?35:68))+'%'
      $('.way b').textContent=label[index]+' · '+Math.round(d)+' m'
    }
    $('.life i').style.width=state.hp+'%'

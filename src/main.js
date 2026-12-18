@@ -2,10 +2,13 @@ import './style.css'
 import {icon,powers} from './icons'
 import {volume,sound} from './audio'
 const $=s=>document.querySelector(s), menu=$('#menu'), panel=$('#panel'), utility=$('#utility'), nav=$('nav'), loading=$('#loading')
-const prefs={sound:.5,sensitivity:1,quality:'High',shake:true,...JSON.parse(localStorage.getItem('ash-options')||'{}')}
+const read=(key,fallback)=>{
+ try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
+}
+const prefs={sound:.5,sensitivity:1,quality:'High',shake:true,...read('ash-options',{})}
 let game,selected=0,current='',paused=false,muted=prefs.sound===0
-const saved=()=>JSON.parse(localStorage.getItem('cinderfall')||'null')
-const opts=()=>localStorage.setItem('ash-options',JSON.stringify(prefs))
+const saved=()=>read('cinderfall',null)
+const opts=()=>{try{localStorage.setItem('ash-options',JSON.stringify(prefs))}catch{}}
 const action=(id,i,label)=>`<button class="action" data-go="${id}">${icon(i)}${label}</button>`
 function buttons(){
   const items=[['play','enter',saved()?'Continue':'Enter World'],['powers','powers','Abilities'],['controls','controls','Controls'],['settings','settings','Settings']]
@@ -63,13 +66,13 @@ function back(){
   else show('pause')
 }
 async function play(reset){
-  panel.close();loading.hidden=false;menu.hidden=utility.hidden=true
+  panel.close();$('progress').value=0;loading.hidden=false;menu.hidden=utility.hidden=true
   try{
     if(!game){
       const {createGame}=await import('./game')
       game=await createGame($('#game'),prefs,pause,v=>{$('progress').value=v})
     }
-    if(reset)localStorage.removeItem('cinderfall')
+    if(reset)try{localStorage.removeItem('cinderfall')}catch{}
     game.start(saved());loading.hidden=true;resume()
   }catch(e){
     console.error(e);loading.hidden=true;menu.hidden=utility.hidden=false
@@ -106,7 +109,7 @@ document.addEventListener('keydown',e=>{
     }
     if(e.key==='Enter'&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();go(nav.children[selected].dataset.go)}
   }else if(e.code==='KeyM')pause('map')
-  else if(['Escape','KeyP'].includes(e.code))pause()
+  else if(['Escape','KeyP'].includes(e.code)){e.preventDefault();pause()}
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();volume(0)}else volume(prefs.sound)})
 buttons();tools()

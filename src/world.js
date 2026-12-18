@@ -186,5 +186,12 @@ export async function buildWorld(scene,progress){
     time.value=t;sky.position.copy(pos)
     sun.position.copy(pos).add(new V(-57,66,-71));sun.target.position.copy(pos)
  }
- return {tick,colliders,sky,sun,hemi,glow,assets}
+ // Barycentric interpolation follows the exact triangles underfoot.
+ function surface(x,z){
+   const gx=(x+430)/2.5,gz=(z+430)/2.5,ix=Math.floor(gx),iz=Math.floor(gz)
+   const u=gx-ix,v=gz-iz,j=iz*345+ix
+   return u+v<1?p.getY(j)*(1-u-v)+p.getY(j+1)*u+p.getY(j+345)*v:
+     p.getY(j+346)*(u+v-1)+p.getY(j+345)*(1-u)+p.getY(j+1)*(1-v)
+ }
+ return {tick,colliders,sky,sun,hemi,glow,assets,surface}
 }

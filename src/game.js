@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {createDoom} from './doom'
 import {buildWorld} from './world'
-import {spawn,height,sites,clamp,dist,TAU,fault,relics} from './terrain'
+import {spawn,height,clamp,dist,fault} from './terrain'
 import {sound} from './audio'
 import {buildBattle} from './battle'
 import {makeHud} from './hud'
@@ -26,10 +26,10 @@ export async function createGame(target,prefs,onPause,progress){
  scene.add(handFX)
  const eye=new V(),forward=new V(),right=new V(),goal=new V(),move=new V()
  const manual=import.meta.env.DEV&&location.search.includes('manual')
- let playing=false,last=0,savetime=0,drag=null,intro=0,hold=false
- const posAt=(x,z,h=0)=>new V(x,height(x,z)+h,z)
+ let raf=0,playing=false,last=0,savetime=0,drag=null,intro=0,hold=false,tap=false
+ const posAt=(x,z,h=0)=>new V(x,world.surface(x,z)+h,z)
  function start(s){
-   Object.assign(state,{yaw:s?.yaw??0,pitch:.086,fly:s?.fly??false,alt:s?.alt??0,hp:s?.hp>0?s.hp:100,cast:0,shake:0,hit:0,time:0,face:0,frames:0,dead:false,won:s?.won||false})
+   Object.assign(state,{yaw:s?.yaw??0,pitch:.086,fly:s?.fly??false,alt:s?.alt??0,hp:s?.hp>0?s.hp:100,cast:0,shake:0,hit:0,time:0,frames:0,dead:false,won:s?.won||false})
    p.copy(posAt(s?.x??spawn.x,s?.z??spawn.z,state.alt))
    hero.root.rotation.y=PI-state.yaw
    battle.reset(s);hud.reset();intro=s?0:3.65;hold=false
@@ -38,7 +38,7 @@ export async function createGame(target,prefs,onPause,progress){
  }
  function save(){
    if(state.hp<=0)return
-   localStorage.setItem('cinderfall',JSON.stringify({x:p.x,z:p.z,hp:state.hp,yaw:state.yaw,alt:state.alt,fly:state.fly,won:state.won,...battle.data()}))
+   try{localStorage.setItem('cinderfall',JSON.stringify({x:p.x,z:p.z,hp:state.hp,yaw:state.yaw,alt:state.alt,fly:state.fly,won:state.won,...battle.data()}))}catch{hud.message("Browser storage unavailable   ·   Progress is temporary")}
  }
  function respawn(){
    p.copy(posAt(spawn.x,spawn.z))
@@ -46,11 +46,11 @@ export async function createGame(target,prefs,onPause,progress){
    battle.clear();save()
  }
  function pause(){
-   playing=false;keys.clear();hold=false;drag=null;hud.clear();save()
+   cancelAnimationFrame(raf);playing=false;keys.clear();hold=tap=false;drag=null;hud.clear();save()
  }
  function resume(){
    if(playing)return
-   playing=true;last=performance.now();if(!manual)requestAnimationFrame(loop)
+   playing=true;last=performance.now();if(!manual)raf=requestAnimationFrame(loop)
  }
  function press(key){
    if(!playing)return
@@ -79,7 +79,7 @@ export async function createGame(target,prefs,onPause,progress){
  canvas.addEventListener('pointerdown',e=>{
    if(!playing||e.pointerType==='touch')return
    intro=0;drag=e.pointerId
-   if(e.button===0){hold=true;battle.press('KeyJ')}
+   if(e.button===0)hold=tap=true
    if(!document.pointerLockElement&&canvas.requestPointerLock)canvas.requestPointerLock()?.catch(()=>{})
  })
  document.addEventListener('pointerup',e=>{if(e.pointerId===drag){hold=false;drag=null}})
@@ -110,7 +110,7 @@ export async function createGame(target,prefs,onPause,progress){
        p.x=c.x+(c.r+.36)*cos(a);p.z=c.z+(c.r+.36)*sin(a)
      }
    }
-   const h=height(p.x,p.z)
+   const h=world.surface(p.x,p.z)
    p.y=Math.max(h-.04,T.MathUtils.damp(p.y,h+state.alt+(state.fly?.14*sin(t*2):0),state.fly?5:18,dt))
    if(!state.fly&&fault(p.x,p.z)<.1&&p.y-h<1){
      battle.damage(12*dt,true);hud.message('Molten ground   ·   Space to fly',1.6)
@@ -143,7 +143,7 @@ export async function createGame(target,prefs,onPause,progress){
    hero.update(dt,t,moving,state.fly,Math.min(1,state.cast*2),boost)
    hero.hand.getWorldPosition(handFX.position);handFX.intensity=.52+state.cast*5
    world.tick(p,t)
-   battle.tick(dt,hold||keys.has('KeyJ'),hud.message)
+   battle.tick(dt,hold||tap||keys.has('KeyJ'),hud.message);tap=false
    if(state.hp<=0&&!state.dead){state.dead=true;onPause('dead')}
    if(state.victory){state.victory=false;state.won=true;onPause('win')}
    hud.draw(spin)
@@ -153,7 +153,7 @@ export async function createGame(target,prefs,onPause,progress){
  function loop(now){
    if(!playing)return
    const dt=clamp((now-last)*.001,0,.07);last=now
-   frame(dt);if(playing)requestAnimationFrame(loop)
+   frame(dt);if(playing)raf=requestAnimationFrame(loop)
  }
  if(import.meta.env.DEV&&location.search.includes('debug'))window.debug=Object.assign(state,{battle,renderer,frame,press,save,respawn})
  progress(100)

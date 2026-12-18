@@ -9,7 +9,7 @@ const keys=['KeyJ','KeyQ','KeyE','KeyR','KeyF']
 export function buildBattle(state){
  const {scene,p,hero,world,camera}=state
  const enemies=[],shots=[],effects=[],seals=[],items=[],cd=[0,0,0,0,0]
- let broken=[],found=[],ward=0,regen=0,flash=0,thunder=6,nextBoss=false,info=()=>{}
+ let broken=[],found=[],ward=0,regen=0,flash=0,thunder=6,nextBoss=false,taunted=false,info=()=>{}
  const basic=color=>new T.MeshBasicMaterial({color})
  const iron=new T.MeshStandardMaterial({color:0x35404a,metalness:.64,roughness:.38})
  const brass=new T.MeshStandardMaterial({color:0xb18c5f,metalness:.51,roughness:.39})
@@ -121,7 +121,7 @@ export function buildBattle(state){
    effects.length=shots.length=0;ward=regen=0;cd.fill(0)
  }
  function reset(save){
-   clear()
+   clear();taunted=false
    for(const e of enemies)scene.remove(e.node)
    enemies.length=0;broken=save?.broken||[];found=save?.found||[]
    for(let i=0;i<3;i++)if(!broken.includes(i)){
@@ -189,12 +189,13 @@ export function buildBattle(state){
      put(g,orb,orange,0,0,0,2);halo(g,fire,18)
      const warning=put(scene,band,orange,end.x,end.y,end.z,13);warning.rotation.x=PI/2
      effect(g,.74,u=>g.position.lerpVectors(start,end,u*u),()=>{
-       scene.remove(warning);burst(end,fire,16);state.shake=.61;sound('nova')
+       burst(end,fire,16);state.shake=.61;sound('nova')
        for(const e of enemies)if(dist(e.pos,end)<16)hit(e,132)
      })
      effect(warning,.74,()=>{})
    }
    if(n===4){
+     if(!taunted){info('“Hell answers to me.”',2.5);taunted=true}
      burst(p.clone().add(new V(0,1,0)),mint,20);sound('powers');state.shake=.4
      for(const e of enemies)if(e.hp>0&&dist(e.pos,p)<21){
        arc(e.pos,hand);hit(e,75);state.hp=Math.min(100,state.hp+16)
