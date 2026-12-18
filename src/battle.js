@@ -368,6 +368,9 @@ export function buildBattle(state) {
       sentinel(goal.x, goal.z, -2, true)
       const boss = enemies.at(-1)
       boss.hp = boss.max = bossHp
+      boss.pattern = state.story.task.attack
+      boss.special = 2.1
+      boss.summons = 2
     }
   }
   function data() {
@@ -427,6 +430,8 @@ export function buildBattle(state) {
       let goal = aim
         ? aim.pos.clone()
         : camera.getWorldDirection(new V()).multiplyScalar(44).add(camera.position)
+      if (state.story?.task.spell === 0 && p.distanceTo(state.story.goal) < 5)
+        goal = state.story.goal.clone().add(new V(0, 2.1, 0))
       arc(hand, goal, mint, 0.05, true)
       burst(goal, mint, 1.4)
       sound('bolt')
@@ -531,6 +536,50 @@ export function buildBattle(state) {
       .applyAxisAngle(new V(0, 1, 0), a)
     shots.push({ node, vel: vel.multiplyScalar(e.boss ? 18 : 12), from: e, ttl: 5 })
   }
+  // Each telegraph captures the old target position. Moving, flying or
+  // reflecting in the warning window prevents the damage.
+  function special(e) {
+    e.special = 5.6
+    const type = e.pattern
+    if (type === 'salvo') {
+      for (let i = -4; i <= 4; i++) shoot(e, i * 0.21)
+      return
+    }
+    if (type === 'summon') {
+      if (e.summons > 0) {
+        e.summons--
+        encounter(e.home, 2)
+        info('Reinforcements at the breach', 2)
+      }
+      return
+    }
+    const center = p.clone()
+    const ring = put(scene, disc, warningMat, center.x, center.y + 0.18, center.z, 7)
+    ring.rotation.x = -PI / 2
+    const drain = type === 'siphon'
+    const radius = drain ? 10 : 7
+    info(drain ? 'Soul drain   ·   Rift Step or Aegis' : 'Incoming strike   ·   Leave the circle', 1.6)
+    if (type === 'vortex') for (const a of [-0.6, -0.3, 0.3, 0.6]) shoot(e, a)
+    effect(
+      ring,
+      1.65,
+      (u) => {
+        ring.visible = e.hp > 0
+        ring.rotation.z = u * 4
+        ring.scale.setScalar(radius * (1 + 0.12 * Math.sin(14 * u)))
+      },
+      () => {
+        if (e.hp <= 0) return
+        burst(center, fire, radius)
+        const source = drain ? e.pos : center.clone().add(new V(0, 55, 0))
+        arc(source, center, fire, 0.12)
+        if (p.distanceTo(center) < radius && !ward) {
+          damage(drain ? 12 : 18)
+          if (drain) e.hp = Math.min(e.max, e.hp + 45)
+        }
+      },
+    )
+  }
   function tick(dt, firing, message) {
     info = message
     const t = state.time
@@ -567,6 +616,7 @@ export function buildBattle(state) {
       const alt = chase ? Math.max(p.y + 1.5, height(e.pos.x, e.pos.z) + 2) : height(x, z) + 2.7
       const v = new V(x, alt + sin(t * 2 + e.seed) * 0.62 + (e.boss ? 3.7 : 0), z).sub(e.pos)
       e.pos.add(v.clampLength(0, dt * (chase ? 5.6 : 2.2)))
+      if (e.pattern && chase && d < 40 && (e.special -= dt) <= 0) special(e)
       if (chase && (e.shot -= dt) < 0 && e.pos.distanceTo(base) < 42) {
         e.shot = e.boss ? (e.hp < e.max * 0.52 ? 0.96 : 1.58) : 2.6 + rand()
         shoot(e, 0)

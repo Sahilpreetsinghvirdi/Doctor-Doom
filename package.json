@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "description": "A third-person sorcery game in the Ashlands",
   "scripts": {
-    "test": "node tests/play.mjs",
+    "test": "node tests/play.mjs && node tests/story.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

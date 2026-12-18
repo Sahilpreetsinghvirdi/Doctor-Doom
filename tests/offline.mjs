@@ -47,15 +47,21 @@ try {
   await page.click('nav [data-go=settings]')
   await page.selectOption('#quality', 'Low')
   await page.keyboard.press('Escape')
+  await page.click('nav [data-go=story]')
+  await page.click('.leaf .action')
+  await page.waitForFunction(() => document.querySelector('.quest b')?.textContent.includes('Werner'))
+  await page.keyboard.press('p')
+  await page.click('dialog [data-go=home]')
+  assert.equal(await page.evaluate(() => localStorage.getItem('cinderfall')), null)
   await page.click('nav [data-go=play]')
   await page.waitForSelector('#hud')
-  await page.waitForFunction(() => document.querySelector('.quest b')?.textContent)
+  await page.waitForFunction(() => document.querySelector('.quest b')?.textContent === 'Fallen Gate')
   await page.keyboard.press('p')
   await page.waitForSelector('dialog[open]')
   assert.match(await page.locator('dialog').innerText(), /Resume/)
   assert.deepEqual(errors, [])
   console.log(
-    'Release HTML starts and pauses offline with no external requests. The GLB matches the verified model.',
+    'Story and open world start and pause offline with no external requests. The GLB matches the verified model.',
   )
 } finally {
   server.close()

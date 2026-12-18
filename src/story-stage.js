@@ -219,7 +219,13 @@ export function storyStage({ scene, world, p }) {
     marker.position.y =
       step.prop === 'gate' ? 7 : step.prop === 'throne' ? 6.2 : step.prop === 'breach' ? 5.9 : 4.15
   }
-  function animate(t, phase) {
+  const radiance = new T.PointLight(0xffd48a, 0, 14)
+  soul.add(radiance)
+  function animate(t, phase, offering) {
+    radiance.position.y = 2 + offering * 1.5
+    radiance.intensity = offering * offering * 95
+    soul.children[0].scale.setScalar(1 + offering * 1.8)
+    marker.visible = offering === 0
     if (stars.visible) stars.position.copy(p)
     if (satellite.visible)
       satellite.position
@@ -233,6 +239,7 @@ export function storyStage({ scene, world, p }) {
       g.children[0].rotation.set(0.31 * sin(t), t * 0.9, 0)
       g.children[0].position.y = 1.84 + 0.18 * sin(1.9 * t)
     }
+    soul.children[0].position.y += offering * 1.5
   }
   setSky()
   return { place, animate, setSky }

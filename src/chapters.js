@@ -1,9 +1,17 @@
 // Each recollection is staged in the Ashlands. Coordinates are resolved against
 // the actual terrain and ruins when an objective becomes active.
-const take = (x, z, prop, name, line) => ({ kind: 'take', x, z, prop, name, line })
+const take = (x, z, prop, name, line, offering = false) => ({
+  kind: 'take',
+  x,
+  z,
+  prop,
+  name,
+  line,
+  offering,
+})
 const tune = (x, z, name, line) => ({ kind: 'tune', x, z, prop: 'clock', name, line })
 const cast = (x, z, prop, spell, name, line) => ({ kind: 'cast', x, z, prop, spell, name, line })
-const fight = (x, z, n, name, line, boss = '', hp = 0) => ({
+const fight = (x, z, n, name, line, boss = '', hp = 0, attack) => ({
   kind: 'fight',
   x,
   z,
@@ -11,6 +19,7 @@ const fight = (x, z, n, name, line, boss = '', hp = 0) => ({
   name,
   line,
   boss,
+  attack,
   hp,
   prop: 'breach',
 })
@@ -56,7 +65,7 @@ export const chapters = [
         0,
         111,
         'chest',
-        'Recover Werner’s satchel',
+        'Recover Werner’s medicine chest',
         'He had packed a second pair of gloves. Both pairs were my size.',
       ),
       defend(
@@ -167,6 +176,7 @@ export const chapters = [
         'The Baron kept his finest weapons pointed at his own gates.',
         'Iron Castellan',
         305,
+        'salvo',
       ),
       take(
         20,
@@ -318,6 +328,7 @@ export const chapters = [
         'In the light beyond the breach I could see the machinery inside my own hand.',
         'Horizon Engine',
         410,
+        'strike',
       ),
       cast(
         142,
@@ -398,6 +409,7 @@ export const chapters = [
         'Behind the iron bars she was still the age she had been when I lost her.',
         'Keeper of Chains',
         440,
+        'siphon',
       ),
       take(
         -70,
@@ -496,6 +508,7 @@ export const chapters = [
         'I had forgotten that my benefactors could hear me.',
         'Collector of Oaths',
         495,
+        'summon',
       ),
     ],
   ),
@@ -573,6 +586,7 @@ export const chapters = [
         'The builders of the trap had finally noticed the man inside it.',
         'Null Horizon',
         565,
+        'strike',
       ),
       cast(
         143,
@@ -620,6 +634,7 @@ export const chapters = [
         'Every province had learned the name of the man in the raft.',
         'Throne Guardian',
         630,
+        'summon',
       ),
       cast(
         20,
@@ -675,6 +690,7 @@ export const chapters = [
         'The fire came through the visor. For a moment I was back at the forge.',
         'Ash Revenant',
         485,
+        'salvo',
       ),
     ],
   ),
@@ -745,6 +761,7 @@ export const chapters = [
         'A little daylight would finish what the defenders had begun.',
         'Eclipse Engine',
         620,
+        'siphon',
       ),
       cast(168, -55, 'soul', 2, 'Turn the darkness back', 'In the east, a thin line of gold.'),
     ],
@@ -784,6 +801,7 @@ export const chapters = [
         'Even the heroes fought beside me when the sky split open.',
         'Devourer’s Gate',
         690,
+        'vortex',
       ),
       cast(
         -172,
@@ -843,6 +861,7 @@ export const chapters = [
         'soul',
         'Give your life for Valeria',
         'I have nothing left to bargain with except the one thing that is mine alone.',
+        true,
       ),
     ],
   ),

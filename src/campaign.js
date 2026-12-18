@@ -117,6 +117,10 @@ export function buildCampaign(state, battle, hud, onPause) {
     s.near = near
     s.elapsed += dt
     let done = false
+    if (!near && !fly) {
+      s.progress = 0
+      if (state.fly && dist(g, p) < 7 && g.y < p.y - 3) s.prompt = 'Space  ·  Land at the marker'
+    }
     if (fly) {
       if (s.gate > 0 && s.elapsed > t.limit) {
         s.gate = 0
@@ -183,7 +187,21 @@ export function buildCampaign(state, battle, hud, onPause) {
     } else if (near) {
       if (t.kind === 'take') {
         s.prompt = 'Hold G   ·   ' + t.name
-        s.progress = keys.has('KeyG') && !state.wheel ? s.progress + dt / 1.05 : 0
+        const held = keys.has('KeyG') && !state.wheel
+        s.progress = held ? Math.min(1, s.progress + dt / (t.offering ? 4 : 1.05)) : 0
+        if (held) {
+          state.cast = 0.62
+          state.spell = 4
+          if (t.offering) {
+            state.hp = Math.max(1, Math.min(state.hp, 100 * (1 - s.progress)))
+            if (state.time >= (s.pulseAt || 0)) {
+              const light = g.clone().add(new Vector3(0, 2 + 1.5 * s.progress, 0))
+              battle.arc(state.hero.hand.getWorldPosition(new Vector3()), light, 0x5affac, 0.04, true)
+              s.pulseAt = state.time + 0.14
+              if (s.progress < 0.02) sound('ward')
+            }
+          }
+        }
         done = s.progress >= 1
       } else if (t.kind === 'tune') {
         s.phase = (s.elapsed * (0.44 + s.locks * 0.08)) % 1
@@ -208,7 +226,7 @@ export function buildCampaign(state, battle, hud, onPause) {
         done = state.usedAt >= s.started && state.used === t.spell && state.time - state.usedAt < 0.17
       }
     }
-    stage.animate(state.time, s.phase)
+    stage.animate(state.time, s.phase, t.offering ? s.progress : 0)
     if (done) advance(s)
   }
   return {
