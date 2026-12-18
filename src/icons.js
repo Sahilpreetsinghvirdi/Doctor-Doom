@@ -1,4 +1,5 @@
 const paths = {
+  power: 'M12 2v10M7 5a9 9 0 1 0 10 0',
   book: 'M12 5Q7 2 2 4v15q5-2 10 1 5-3 10-1V4Q17 2 12 5v15M6 7l3 1M6 10l3 1m6-3 3-1m-3 4 3-1',
   pause: 'M8 5v14M16 5v14',
   enter: 'M12 1l9 11-9 11L3 12z M12 5l2 8-2 5-2-5z M6 12h4m4 0h4',

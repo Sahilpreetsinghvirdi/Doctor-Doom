@@ -57,6 +57,9 @@ function buttons() {
 }
 function tools() {
   utility.innerHTML = `<button aria-label="${muted ? 'Enable sound' : 'Mute sound'}" title="${muted ? 'Enable sound' : 'Mute sound'}" data-go="audio">${icon(muted ? 'muted' : 'sound')}</button><button aria-label="Toggle fullscreen" title="Toggle fullscreen" data-go="fullscreen">${icon('full')}</button>`
+  if (window.doomPC)
+    utility.innerHTML +=
+      '<button data-go="quit" title="Quit game" aria-label="Quit game">' + icon('power') + '</button>'
 }
 function select(n) {
   if (selected !== n) sound('move')
@@ -142,6 +145,7 @@ function modelLabel(error) {
   $('#modelStatus').textContent = error || (importing ? 'Opening model…' : label)
 }
 const keyList = [
+  ...(window.doomPC ? [['Window / fullscreen', 'Alt + Enter · F11']] : []),
   ['Move', 'W A S D'],
   ['Story · interact / time a lock', 'Hold G / tap G'],
   ['Look around', 'Mouse · drag · ← ↑ ↓ →'],
@@ -286,7 +290,14 @@ function go(id) {
   volume(prefs.sound)
   if (id !== 'audio') sound('select')
   switch (id) {
+    case 'quit':
+      window.doomPC?.quit()
+      break
     case 'fullscreen':
+      if (window.doomPC) {
+        window.doomPC.toggleScreen()
+        break
+      }
       ;(document.fullscreenElement
         ? document.exitFullscreen()
         : document.documentElement.requestFullscreen?.()

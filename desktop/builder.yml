@@ -1,0 +1,31 @@
+appId: com.sahilpreetsinghvirdi.reignofash
+productName: Doctor Doom - Reign of Ash
+directories:
+  app: desktop/runtime
+  output: release
+asar: true
+npmRebuild: false
+files:
+  - "*.cjs"
+extraResources:
+  - from: dist
+    to: Content
+    filter:
+      - "**/*"
+      - "!Doctor-Doom.html"
+      - "!Doctor-Doom.glb"
+win:
+  icon: desktop/doom.ico
+  executableName: Doctor Doom
+  target: nsis
+  artifactName: Doctor-Doom-Setup-${version}-x64.exe
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Doctor Doom - Reign of Ash
+  deleteAppDataOnUninstall: false
+  runAfterFinish: false
+  differentialPackage: false
