@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Cinderfall — Reign of Ash</title>
+<meta name="theme-color" content="#100f11">
+<link rel="icon" href="./sigil.svg">
+<link rel="preload" as="image" href="./art/cinderfall.png">
+</head>
+<body>
+<main id="game"></main>
+<section id="menu" aria-label="Cinderfall main menu">
+<canvas id="sparks"></canvas>
+<div id="front">
+<header>
+<div class="crest"><i></i><img src="./sigil.svg" alt=""><i></i></div>
+<h1>Cinderfall</h1>
+<div class="subtitle"><i></i>Reign of Ash<i></i></div>
+</header>
+<nav aria-label="Main"></nav>
+</div>
+<footer>
+<div class="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>↵</kbd> Select</div>
+<span>V 0.1.0</span>
+</footer>
+</section>
+<div id="utility"></div>
+<dialog id="panel"></dialog>
+<section id="loading" hidden><img src="./sigil.svg" alt=""><h2>Entering the Ashlands</h2><progress max="100"></progress><span></span></section>
+<script type="module" src="./src/main.js"></script>
+</body></html>
