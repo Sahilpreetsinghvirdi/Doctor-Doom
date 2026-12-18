@@ -8,15 +8,17 @@ Open **Doctor-Doom.html** in a browser with WebGL 2 and hardware acceleration. C
 
 ![The ruined causeway viewed from the starting ridge](docs/ridge.jpg)
 
-## The Ashlands in v0.2.0
+## The Ashlands in v0.2.1
 
 Follow a wet stone causeway past the ruined arches, fly through the Crown of Cinders or climb the processional road to the cathedral. High graphics quality adds multisampling to the depth fog, light shafts, glow and shadows. Use Medium or Low if movement feels slow.
 
-[Power wheel](docs/powers.jpg) · [Flight screenshot](docs/flight.jpg) · [Combat screenshot](docs/combat.jpg)
+[Objective view](docs/tracker.jpg) · [Power wheel](docs/powers.jpg) · [Flight screenshot](docs/flight.jpg) · [Combat screenshot](docs/combat.jpg)
 
 ## Playing
 
-The compass rotates with the camera and zooms out when you fly. The green arc tracks health. Damage leaves a short amber trail, and a blue arc shows the remaining duration of Aegis. Red dots mark nearby enemies. Gold and mint diamonds show objectives and relics. Select the minimap to see the whole valley.
+The PC layout is the default. The only permanent instrument is the compass and its health arc. Hold **T** for the objective, distance and current health, or **Tab** for powers. Press **H** to hide the HUD.
+
+The compass rotates with the camera and zooms out when you fly. The green arc tracks health. Damage leaves a short amber trail, and a blue arc shows the remaining duration of Aegis. Red dots mark nearby enemies. Gold and mint diamonds show objectives and relics. Press **M** to see the whole valley.
 
 Go toward the gold diamond, destroy the sentinels, and get within ten metres of the seal. Each green relic restores your health and increases damage by 9%. Flight keeps you above the molten ground. If you lose your bearings, open the world map. After the boss falls you can explore freely.
 
@@ -35,11 +37,12 @@ Go toward the gold diamond, destroy the sentinels, and get within ten metres of 
 | Space | Toggle flight |
 | Z or X | Rise or descend during flight |
 | Shift | Sprint or accelerate in flight |
+| Hold T | Reveal objective, distance and health |
 | M | World map |
 | V or H | Reverse the camera or hide the interface |
 | Esc or P | Pause, change options or save and exit |
 
-On touchscreens, use the left stick and drag the scene to turn. Tap the segmented wheel and choose a power, or use the dedicated flight and fire buttons. Tap the minimap for the full map. Landscape orientation gives you more room.
+To use a touchscreen, enable **Settings → On-screen touch controls**. Use the left stick and drag the scene to turn. Tap the segmented wheel and choose a power, or use the dedicated flight and fire buttons. Tap the minimap for the full map. Landscape orientation gives you more room.
 
 Choose **Pause → Return to the ridge** to return to the starting overlook while keeping seals and relics.
 
