@@ -1,7 +1,6 @@
 import { build } from 'vite'
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 import { extname } from 'node:path'
-import { zipSync, strToU8 } from 'fflate'
 const types = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -43,13 +42,18 @@ let html = get('index.html')
       '</script></body>',
   )
 mkdirSync('dist', { recursive: true })
+// The standalone page carries its own license notices for offline distribution.
+const notices = [
+  'three',
+  '@fontsource/cinzel',
+  '@fontsource/barlow',
+  '@fontsource/barlow-condensed',
+].map((dep) => dep + '\n' + readFileSync('node_modules/' + dep + '/LICENSE', 'utf8'))
+notices.push(readFileSync('ASSETS.md', 'utf8'))
+const licenses = notices.join('\n\n').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+html = html.replace(
+  '</head>',
+  () => '<script id="licenses" type="text/plain">' + licenses + '</script></head>',
+)
 writeFileSync('dist/Doctor-Doom.html', html)
-const files = {
-  'Doctor-Doom.html': strToU8(html),
-  'How to play.txt': strToU8(
-    'Extract the game, then open Doctor-Doom.html in a current browser with WebGL 2 enabled. Select Enter World and press W to move. Click the world to aim. Press Esc or P to pause. The Controls and Abilities menus have the full move list. Keep this file in the same location to retain browser saves.\n',
-  ),
-}
-for (const dep of ['three', '@fontsource/cinzel', '@fontsource/barlow', '@fontsource/barlow-condensed'])
-  files['Licenses/' + dep.split('/').at(-1) + '.txt'] = readFileSync('node_modules/' + dep + '/LICENSE')
-writeFileSync('dist/Doctor-Doom.zip', zipSync(files, { level: 5 }))
+copyFileSync('downloads/Doctor-Doom.glb', 'dist/Doctor-Doom.glb')

@@ -129,4 +129,68 @@ export function addStorm(scene, time, glow) {
    }`,
   })
   batch(coals, halos)
+  ravens(scene, time, rand)
+}
+
+// An articulated wing on each side of a narrow body. The leading edge turns
+// first, then each pinion flexes as the flock banks on the updraft.
+function ravens(scene, time, rand) {
+  const verts = []
+  const face = (a, b, c) => verts.push(...a, ...b, ...c)
+  for (const s of [-1, 1]) {
+    const root = [0, 0, 0.16],
+      elbow = [s * 0.37, 0.052, 0.2],
+      tip = [s * 0.81, 0, -0.014]
+    face([0, 0, 0.38], [s * 0.08, 0.09, 0.04], [0, 0, -0.44])
+    face([0, 0, 0.38], [s * 0.08, 0.09, 0.04], [s * 0.08, -0.035, 0])
+    face([0, 0, -0.1], [0, 0, -0.46], [s * 0.14, 0, -0.44])
+    face(root, elbow, [0, 0, -0.2])
+    face(elbow, [s * 0.43, 0, -0.126], [0, 0, -0.2])
+    face(elbow, tip, [s * 0.43, 0, -0.126])
+    for (let i = 0; i < 6; i++) {
+      const x = 0.34 + i * 0.066
+      face(
+        [s * x, 0.01, 0.064],
+        [s * (x + 0.124), 0.01, 0.054],
+        [s * (x + 0.233), -0.021, -0.24 + i * 0.028],
+      )
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
+  const mat = new T.MeshBasicMaterial({ color: 0x171618, side: T.DoubleSide })
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.clock = time
+    s.vertexShader =
+      'uniform float clock;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+     #include <begin_vertex>
+     float id=float(gl_InstanceID);
+     float a=clock*(.16+.054*fract(id*.633))+id*.095;
+     float beat=clock*(11.+3.*fract(id*.71))+id*15.;
+     float flap=smoothstep(-.52,.33,sin(a*5.+id));
+     float u=abs(position.x);
+     float pull=sin(beat-u*1.52)*flap;
+     transformed.y+=.68*u*pull+.125*u;
+     transformed.x*=1.-.25*abs(pull);
+     transformed.y+=transformed.x*.3*sin(a*2.+id);
+     float r=29.+13.*sin(id*5.2);
+     transformed.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*(transformed.xz+vec2(r,0.));
+     transformed.y+=sin(a*3.+id)*3.5;
+   `,
+      )
+  }
+  const flock = new T.InstancedMesh(geo, mat, 43),
+    bird = new T.Object3D()
+  for (let i = 0; i < 43; i++) {
+    const [x, y, z] =
+      i < 16 ? [-15, 38, 37] : i < 26 ? [25, 89, -175] : i < 34 ? [-164, 45, -88] : [159, 49, -70]
+    bird.position.set(x + rand() * 8, y + rand() * 6, z + rand() * 9)
+    bird.updateMatrix()
+    flock.setMatrixAt(i, bird.matrix)
+  }
+  flock.frustumCulled = false
+  scene.add(flock)
 }

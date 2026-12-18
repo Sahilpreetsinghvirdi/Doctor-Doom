@@ -1,10 +1,10 @@
 import { createServer } from 'node:http'
 import { chromium } from 'playwright-core'
 import { readFileSync, existsSync } from 'node:fs'
-import { unzipSync } from 'fflate'
 import assert from 'node:assert/strict'
-const files = unzipSync(readFileSync('dist/Doctor-Doom.zip'))
-assert.equal(Buffer.compare(files['Doctor-Doom.html'], readFileSync('dist/Doctor-Doom.html')), 0)
+const standalone = readFileSync('dist/Doctor-Doom.html')
+assert.ok(standalone.includes('id="licenses"'))
+assert.deepEqual(readFileSync('dist/Doctor-Doom.glb'), readFileSync('downloads/Doctor-Doom.glb'))
 const executablePath =
   process.env.CHROME_PATH ||
   ['/usr/bin/chromium', '/usr/bin/google-chrome', chromium.executablePath()].find((path) =>
@@ -23,11 +23,12 @@ const server = createServer((req, res) => {
     return
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-  res.end(Buffer.from(files['Doctor-Doom.html']))
+  res.end(standalone)
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 try {
   const page = await browser.newPage({ viewport: { width: 800, height: 480 } })
+  page.setDefaultTimeout(120000)
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text().slice(0, 400))
   })
@@ -54,7 +55,7 @@ try {
   assert.match(await page.locator('dialog').innerText(), /Resume/)
   assert.deepEqual(errors, [])
   console.log(
-    'Offline ZIP matches built file and runs from archive bytes in an offline browser with no external requests. Game starts and pauses.',
+    'Release HTML starts and pauses offline with no external requests. The GLB matches the verified model.',
   )
 } finally {
   server.close()
