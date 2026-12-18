@@ -532,3 +532,19 @@ progress::-webkit-progress-value {
     background: linear-gradient(0deg, #020909 10%, #010609b5 49%, transparent 80%);
   }
 }
+.import button {
+  color: var(--gold);
+  font: 600 13px var(--serif);
+  padding: 9px;
+  border: 1px solid var(--line);
+}
+.import button:hover {
+  background: #ce91562b;
+}
+.import button:disabled {
+  opacity: 0.5;
+}
+.import p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

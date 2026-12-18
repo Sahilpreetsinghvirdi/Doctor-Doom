@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { makeCinema } from './cinema'
-import { createDoom } from './doom'
+import { createAvatar } from './avatar'
 import { buildWorld } from './world'
 import { spawn, height, clamp, dist, fault } from './terrain'
 import { locomotion } from './motion'
@@ -26,7 +26,7 @@ export async function createGame(target, prefs, onPause, progress) {
   }
   resize()
   window.addEventListener('resize', resize)
-  const [world, hero] = await Promise.all([buildWorld(scene, progress), createDoom()])
+  const [world, hero] = await Promise.all([buildWorld(scene, progress), createAvatar()])
   scene.add(hero.root)
   const paint = makeCinema(renderer, scene, camera, prefs)
   const p = hero.root.position,
@@ -327,5 +327,5 @@ export async function createGame(target, prefs, onPause, progress) {
   if (import.meta.env.DEV && location.search.includes('debug'))
     window.debug = Object.assign(state, { battle, renderer, frame, press, save, respawn })
   progress(100)
-  return { start, pause, resume, respawn, resize, save, map: hud.map }
+  return { start, pause, resume, respawn, resize, save, map: hud.map, equip: hero.equip }
 }

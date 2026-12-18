@@ -21,6 +21,7 @@ async function visit(touch) {
     viewport: touch ? { width: 844, height: 390 } : { width: 900, height: 620 },
     hasTouch: touch,
   })
+  page.setDefaultTimeout(90000)
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text())
@@ -45,6 +46,18 @@ try {
   await page.locator('nav button').nth(3).click()
   await page.selectOption('#quality', 'Medium')
   await page.selectOption('#quality', 'Low')
+  await page.setInputFiles('#glb', {
+    name: 'bad.glb',
+    mimeType: 'model/gltf-binary',
+    buffer: Buffer.from('not a glb'),
+  })
+  await page.waitForFunction(() =>
+    document.querySelector('#modelStatus')?.textContent.includes('binary glTF'),
+  )
+  await page.setInputFiles('#glb', 'downloads/Doctor-Doom.glb')
+  await page.waitForFunction(() =>
+    document.querySelector('#modelStatus')?.textContent.includes('4 animation clips'),
+  )
   await page.keyboard.press('Escape')
   await page.locator('nav button').first().click()
   await page.waitForFunction(() => window.debug)
@@ -56,6 +69,18 @@ try {
     }
   })
   assert.ok(await page.evaluate(() => debug.renderer.info.render.triangles > 30000))
+  assert.ok(await page.evaluate(() => debug.hero.custom && debug.hero.hand.name === 'Right_hand'))
+  await page.keyboard.press('p')
+  await page.click('dialog [data-go="settings"]')
+  await page.click('#restoreModel')
+  assert.equal(await page.evaluate(() => debug.hero.custom), false)
+  await page.keyboard.press('Escape')
+  await page.click('[data-go="resume"]')
+  await page.keyboard.down('c')
+  await page.evaluate(() => simulate(7))
+  assert.ok(await page.evaluate(() => debug.camera.fov < 48))
+  await page.keyboard.up('c')
+  console.log('Local GLB validation, equip, animation bindings, restore and aim OK')
   await page.keyboard.down('w')
   await page.evaluate(() => simulate(10))
   await page.keyboard.up('w')

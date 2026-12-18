@@ -15,6 +15,8 @@ const read = (key, fallback) => {
   }
 }
 const prefs = { sound: 0.5, sensitivity: 1, quality: 'High', shake: true, ...read('ash-options', {}) }
+let avatar = null,
+  importing = false
 let game,
   selected = 0,
   current = '',
@@ -69,9 +71,38 @@ function settings() {
   <div class="row"><label for="sensitivity">Look sensitivity</label><input id="sensitivity" type="range" min=".25" max="2" step=".05" value="${prefs.sensitivity}"></div>
   <div class="row"><label for="quality">Graphics</label><select id="quality">${['Low', 'Medium', 'High'].map((q) => '<option ' + (prefs.quality === q ? 'selected' : '') + '>' + q + '</option>').join('')}</select></div>
   <div class="row"><label for="shake">Camera shake</label><input type="checkbox" id="shake" ${prefs.shake ? 'checked' : ''}></div>
+  <div class="row import">
+    <p><strong>Character model</strong><output id="modelStatus" aria-live="polite"></output></p>
+    <input type="file" id="glb" accept=".glb" hidden>
+    <button id="importModel">Import GLB</button><button id="restoreModel">Restore</button>
+  </div>
   ${!menu.hidden && saved() ? action('reset', 'restart', 'Start new journey') : ''}`,
   )
+  modelLabel()
+  const input = $('#glb')
+  $('#importModel').onclick = () => input.click()
+  $('#restoreModel').onclick = () => equip(null)
+  input.onchange = async () => {
+    const file = input.files[0]
+    if (!file || importing) return
+    input.value = ''
+    importing = true
+    modelLabel()
+    let message = ''
+    try {
+      const { readCharacter } = await import('./avatar')
+      equip(await readCharacter(file))
+    } catch (e) {
+      message = /^(Choose |Embed |The model )/.test(e.message)
+        ? e.message
+        : 'Unable to load this GLB. Use an uncompressed model with embedded textures.'
+    } finally {
+      importing = false
+      modelLabel(message)
+    }
+  }
   panel.oninput = ({ target: t }) => {
+    if (t.type === 'file') return
     prefs[t.id] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? Number(t.value) : t.value
     opts()
     muted = prefs.sound === 0
@@ -79,6 +110,24 @@ function settings() {
     volume(prefs.sound)
     if (t.id === 'quality') game?.resize()
   }
+}
+function equip(next) {
+  game?.equip(next)
+  avatar?.dispose()
+  avatar = next
+  modelLabel()
+}
+function modelLabel(error) {
+  if (!$('#modelStatus')) return
+  $('#restoreModel').hidden = !avatar
+  $('#restoreModel').disabled = $('#importModel').disabled = importing
+  const label = avatar
+    ? avatar.name +
+      ' · ' +
+      (avatar.clips.length ? avatar.clips.length + ' animation clips' : 'Static pose') +
+      ' · This session only'
+    : 'Doctor Doom · Built in. Local imports last for this session.'
+  $('#modelStatus').textContent = error || (importing ? 'Opening model…' : label)
 }
 const keyList = [
   ['Move', 'W A S D'],
@@ -185,6 +234,7 @@ async function play(reset) {
       try {
         localStorage.removeItem('cinderfall')
       } catch {}
+    game.equip(avatar)
     game.start(saved())
     loading.hidden = true
     resume()
