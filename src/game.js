@@ -83,7 +83,7 @@ export async function createGame(target, prefs, onPause, progress) {
     hud.reset()
     intro = s ? 0 : 3.65
     hold = false
-    hud.message(s ? 'Welcome back, Victor' : 'Break the three seals and claim the Black Throne', 4.5)
+
     resize()
   }
   function save() {
@@ -147,7 +147,8 @@ export async function createGame(target, prefs, onPause, progress) {
       state.alt = state.fly ? Math.max(4.8, state.alt) : 0
       motion.launch()
       sound('fly')
-      hud.message(state.fly ? 'Flight   ·   Z rise    X descend    Shift boost' : 'Landing', 2)
+      if (state.fly && !matchMedia('(pointer: coarse)').matches)
+        hud.message('Z   Rise     /     X   Descend     /     Shift   Boost', 2.6)
     } else if (key === 'KeyV') {
       state.yaw += PI
       state.pitch = 0.07
@@ -165,11 +166,43 @@ export async function createGame(target, prefs, onPause, progress) {
   hud.bind(press, look)
   document.addEventListener('keydown', (e) => {
     if (!playing) return
+    if (e.code === 'Tab') {
+      e.preventDefault()
+      if (!e.repeat) {
+        intro = 0
+        hold = tap = false
+        state.aim = false
+        hud.wheel.open('keys')
+      }
+      return
+    }
+    if (state.wheel) {
+      e.preventDefault()
+      if (!e.repeat) hud.wheel.key(e.code)
+      return
+    }
     keys.add(e.code)
     if (!e.repeat) press(e.code)
     if (e.code === 'Space') e.preventDefault()
   })
-  document.addEventListener('keyup', (e) => keys.delete(e.code))
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (state.wheel && e.code === 'Escape') {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        hud.wheel.close()
+      }
+    },
+    true,
+  )
+  document.addEventListener('keyup', (e) => {
+    if (e.code === 'Tab' && state.wheel) {
+      e.preventDefault()
+      hud.wheel.close(true)
+    }
+    keys.delete(e.code)
+  })
   window.addEventListener('blur', () => {
     if (playing) onPause()
   })
@@ -178,6 +211,11 @@ export async function createGame(target, prefs, onPause, progress) {
   })
   canvas.addEventListener('pointerdown', (e) => {
     if (!playing || e.pointerType === 'touch') return
+    if (state.wheel) {
+      e.preventDefault()
+      hud.wheel.close(e.button === 0)
+      return
+    }
     intro = 0
     drag = e.pointerId
     if (e.button === 2) state.aim = true
@@ -187,7 +225,7 @@ export async function createGame(target, prefs, onPause, progress) {
   })
   // Pointerdown only fires on the first pressed button. Support firing while focusing.
   canvas.addEventListener('mousedown', (e) => {
-    if (!playing) return
+    if (!playing || state.wheel) return
     if (e.button === 0) hold = tap = true
     if (e.button === 2) state.aim = true
   })
@@ -213,12 +251,17 @@ export async function createGame(target, prefs, onPause, progress) {
   })
   canvas.oncontextmenu = (e) => e.preventDefault()
   document.addEventListener('mousemove', (e) => {
+    if (state.wheel) {
+      hud.wheel.mouse(e)
+      return
+    }
     if (document.pointerLockElement === canvas || drag !== null) look(e.movementX, e.movementY)
   })
   document.addEventListener('pointerlockchange', () => {
     if (!document.pointerLockElement && playing) onPause()
   })
   function frame(dt, render = true) {
+    if (state.wheel) dt *= 0.085
     state.time += dt
     const t = state.time
     const axis = (a, b) => +keys.has(a) - keys.has(b)
@@ -331,7 +374,7 @@ export async function createGame(target, prefs, onPause, progress) {
     hero.hand.getWorldPosition(handFX.position)
     handFX.intensity = 0.075 + m.air * 0.28 + state.cast * 4
     world.tick(p, t)
-    battle.tick(dt, hold || tap || keys.has('KeyJ'), hud.message)
+    battle.tick(dt, !state.wheel && (hold || tap || keys.has('KeyJ')), hud.message)
     tap = false
     if (state.hp <= 0 && !state.dead) {
       state.dead = true
