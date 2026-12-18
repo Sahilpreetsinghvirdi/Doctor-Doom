@@ -12,15 +12,18 @@ Open **Doctor-Doom.html** in a browser with WebGL 2 and hardware acceleration. C
 
 Follow a wet stone causeway past the ruined arches, fly through the Crown of Cinders or climb the processional road to the cathedral. High graphics quality adds multisampling to the depth fog, light shafts, glow and shadows. Use Medium or Low if movement feels slow.
 
-[Flight screenshot](docs/flight.jpg) · [Combat screenshot](docs/combat.jpg)
+[Power wheel](docs/powers.jpg) · [Flight screenshot](docs/flight.jpg) · [Combat screenshot](docs/combat.jpg)
 
 ## Playing
+
+The compass rotates with the camera and zooms out when you fly. The green arc tracks health. Damage leaves a short amber trail, and a blue arc shows the remaining duration of Aegis. Red dots mark nearby enemies. Gold and mint diamonds show objectives and relics. Select the minimap to see the whole valley.
 
 Go toward the gold diamond, destroy the sentinels, and get within ten metres of the seal. Each green relic restores your health and increases damage by 9%. Flight keeps you above the molten ground. If you lose your bearings, open the world map. After the boss falls you can explore freely.
 
 | Input | Action |
 | --- | --- |
 | W A S D | Move |
+| Hold Tab | Slow time and open the power wheel. Point or use arrow keys, then release Tab to cast. Press Esc to cancel |
 | Mouse or arrow keys | Look around. Click to capture the pointer or drag to turn |
 | Hold right mouse or C | Focus aim over Doom’s shoulder |
 | Mouse wheel | Zoom the camera |
@@ -36,7 +39,7 @@ Go toward the gold diamond, destroy the sentinels, and get within ten metres of 
 | V or H | Reverse the camera or hide the interface |
 | Esc or P | Pause, change options or save and exit |
 
-On touchscreens, use the left stick and drag the scene to turn. Tap the power icons and the map or pause buttons. Landscape orientation gives you more room.
+On touchscreens, use the left stick and drag the scene to turn. Tap the segmented wheel and choose a power, or use the dedicated flight and fire buttons. Tap the minimap for the full map. Landscape orientation gives you more room.
 
 Choose **Pause → Return to the ridge** to return to the starting overlook while keeping seals and relics.
 
