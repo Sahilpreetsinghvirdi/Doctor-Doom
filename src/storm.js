@@ -26,7 +26,7 @@ export function addStorm(scene, time, glow) {
   function plume(x, z, h) {
     const y = height(x, z)
     motes.push([x, y - 0.6, z, h])
-    coals.push([x, y + 0.9, z, h * 0.75])
+    coals.push([x, y + 0.9, z, h * 0.52])
   }
   for (let i = 0; i < 850; i++) {
     let x = rand() * 520 - 260,
@@ -83,10 +83,13 @@ export function addStorm(scene, time, glow) {
      float alpha=1.-smoothstep(.08,.95,spread+v*.54);
      alpha*=smoothstep(.03,.65,n*.56+k*.44)*(1.-smoothstep(.48,1.,v));
      float heat=1.-smoothstep(.0,.31,v+.28*spread-n*.135);
-     float flame=smoothstep(.49,.84,k+n*.36)*heat;
+     float flame=smoothstep(.49,.84,k+n*.23)*heat;
      vec3 smoke=mix(vec3(.03,.022,.026),vec3(.13,.107,.11),n);
-     vec3 col=mix(smoke,vec3(1.,.112,.009),heat*heat);
-     col+=vec3(.95,.43,.04)*flame;
+     vec3 col=mix(smoke,vec3(1.,.076,.005),heat*heat);
+     float core=smoothstep(.32,.77,k*n);
+     col+=vec3(1.5,.37,.023)*flame*(.25+core*1.4);
+     alpha*=mix(.65,1.,smoothstep(.09,.54,k*n));
+     alpha*=smoothstep(0.,.038,st.y);
      gl_FragColor=vec4(col,strength*alpha*(.72+.48*heat));
      #include <colorspace_fragment>
    }`,
@@ -114,7 +117,7 @@ export function addStorm(scene, time, glow) {
    uniform sampler2D glow;uniform float clock;
    varying vec2 st;varying float strength;varying float shift;
    void main(){
-     gl_FragColor=vec4(1.,.23,.035,texture2D(glow,st).a*strength*(.74+.13*sin(8.*clock+shift*18.)));
+     gl_FragColor=vec4(1.,.13,.016,texture2D(glow,st).a*strength*(.54+.11*sin(8.*clock+shift*18.)));
    }`,
   })
   batch(coals, halos)

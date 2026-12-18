@@ -35,29 +35,50 @@ export function fb(x, y) {
   )
 }
 // The old king's road descends from the ridge and splits at the gate.
-export const spine=z=>-4+4.45*Math.sin((z-99)*.052)+Math.max(0,38-z)*.115
-export function road(x,z){
-  return Math.min(Math.abs(x-spine(z)),Math.abs(z-(56-Math.abs(x)*.78+6*Math.sin(x*.076)))*.78)
+export const spine = (z) => -4 + 4.45 * Math.sin((z - 99) * 0.052) + Math.max(0, 38 - z) * 0.115
+export function road(x, z) {
+  return Math.min(
+    Math.abs(x - spine(z)),
+    Math.abs(z - (56 - Math.abs(x) * 0.78 + 6 * Math.sin(x * 0.076))) * 0.78,
+  )
 }
-export function fault(x,z){
- const rift=x-43-17*Math.sin(z*.043)-7*Math.sin(z*.112)
- const left=x+95+26*Math.cos(z*.021)+6*Math.sin(z*.18)
- const ravine=z+46+13*Math.cos(x*.036)+3*Math.sin(x*.118)
- const dist=Math.min(Math.abs(rift),Math.abs(left),Math.abs(ravine))
- return dist-2.35+fb(x*.139,z*.139)*3.2+fb(x*.37,z*.37)*1.4
+export function fault(x, z) {
+  const rift = x - 43 - 17 * Math.sin(z * 0.043) - 7 * Math.sin(z * 0.112)
+  const left = x + 95 + 26 * Math.cos(z * 0.021) + 6 * Math.sin(z * 0.18)
+  const ravine = z + 46 + 13 * Math.cos(x * 0.036) + 3 * Math.sin(x * 0.118)
+  const dist = Math.min(Math.abs(rift), Math.abs(left), Math.abs(ravine))
+  return dist - 2.35 + fb(x * 0.139, z * 0.139) * 3.2 + fb(x * 0.37, z * 0.37) * 1.4
 }
-export function height(x,z){
- const d=road(x,z)
- const ridge=(cx,cz,rx,rz)=>Math.exp(-(((x-cx)/rx)**2+((z-cz)/rz)**2))
- const basin=Math.hypot(x,z)
- const noise=fb(x*.014,z*.014)*19+fb(x*.043,z*.043)*6+fb(x*.084,z*.084)*1.4+fb(x*.25,z*.25)*.51
- const plateau=21*ridge(-7,154,68,61)+43*ridge(23,-174,62,58)+18*ridge(181,-60,70,69)+13*ridge(-182,-99,72,65)
- const shoulders=34*ridge(-93,99,34,52)+20*ridge(92,100,34,46)+25*ridge(-128,-27,48,40)+34*ridge(109,-165,42,83)
- const slope=clamp((basin-215)/115)
- let y=plateau+shoulders+.8*noise*smooth(clamp(d/18))+.14*noise+ slope*(19+fb(x*.018,z*.018)*21+fb(x*.055,z*.055)*9)
- for(let i=0;i<sites.length;i++){
-   const s=sites[i],ds=(x-s.x)**2+(z-s.z)**2
-   if(ds<1521)y+=([1,12,17,41][i]-y)*smooth(clamp((1521-ds)/1280))
- }
- return y-.98*smooth(clamp(1-fault(x,z)*.33))
+export function height(x, z) {
+  const d = road(x, z)
+  const ridge = (cx, cz, rx, rz) => Math.exp(-(((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2))
+  const basin = Math.hypot(x, z)
+  const noise =
+    fb(x * 0.014, z * 0.014) * 19 +
+    fb(x * 0.043, z * 0.043) * 6 +
+    fb(x * 0.084, z * 0.084) * 1.4 +
+    fb(x * 0.25, z * 0.25) * 0.51
+  const plateau =
+    21 * ridge(-7, 154, 68, 61) +
+    43 * ridge(23, -174, 62, 58) +
+    18 * ridge(181, -60, 70, 69) +
+    13 * ridge(-182, -99, 72, 65)
+  const shoulders =
+    34 * ridge(-93, 99, 34, 52) +
+    20 * ridge(92, 100, 34, 46) +
+    25 * ridge(-128, -27, 48, 40) +
+    34 * ridge(109, -165, 42, 83)
+  const slope = clamp((basin - 215) / 115)
+  let y =
+    plateau +
+    shoulders +
+    0.8 * noise * smooth(clamp(d / 18)) +
+    0.14 * noise +
+    slope * (19 + fb(x * 0.018, z * 0.018) * 21 + fb(x * 0.055, z * 0.055) * 9)
+  for (let i = 0; i < sites.length; i++) {
+    const s = sites[i],
+      ds = (x - s.x) ** 2 + (z - s.z) ** 2
+    if (ds < 1521) y += ([1, 12, 17, 41][i] - y) * smooth(clamp((1521 - ds) / 1280))
+  }
+  return y - 0.98 * smooth(clamp(1 - fault(x, z) * 0.33))
 }

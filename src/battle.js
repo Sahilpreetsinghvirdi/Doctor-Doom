@@ -27,6 +27,13 @@ export function buildBattle(state) {
     taunted = false,
     info = () => {}
   const basic = (color) => new T.MeshBasicMaterial({ color })
+  const warningMat = new T.MeshBasicMaterial({
+    color: fire,
+    transparent: true,
+    opacity: 0.34,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  })
   const iron = new T.MeshStandardMaterial({ color: 0x35404a, metalness: 0.64, roughness: 0.38 })
   const brass = new T.MeshStandardMaterial({ color: 0xb18c5f, metalness: 0.51, roughness: 0.39 })
   const green = basic(mint),
@@ -402,8 +409,9 @@ export function buildBattle(state) {
         start = end.clone().add(new V(10, 55, 10))
       put(g, orb, orange, 0, 0, 0, 2)
       halo(g, fire, 18)
-      const warning = put(scene, band, orange, end.x, end.y, end.z, 13)
+      const warning = put(scene, band, warningMat, end.x, end.y, end.z, 13)
       warning.rotation.x = PI / 2
+      warning.scale.z = 0.2
       effect(
         g,
         0.74,
@@ -564,7 +572,7 @@ export function buildBattle(state) {
       sound('thunder')
     }
     flash = Math.max(0, flash - dt * 2.6)
-    world.hemi.intensity = 1.63 + flash * flash * 2.4
+    world.hemi.intensity = 1.09 + flash * flash * 2.4
   }
   function objective() {
     if (state.won) return null

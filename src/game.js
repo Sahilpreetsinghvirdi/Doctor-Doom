@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { makeCinema } from './cinema'
 import { createDoom } from './doom'
 import { buildWorld } from './world'
 import { spawn, height, clamp, dist, fault } from './terrain'
@@ -26,6 +27,7 @@ export async function createGame(target, prefs, onPause, progress) {
   window.addEventListener('resize', resize)
   const [world, hero] = await Promise.all([buildWorld(scene, progress), createDoom()])
   scene.add(hero.root)
+  const paint = makeCinema(renderer, scene, camera, prefs)
   const p = hero.root.position,
     keys = new Set(),
     state = { p, hero, scene, world, camera, keys, prefs, frames: 0 }
@@ -261,7 +263,7 @@ export async function createGame(target, prefs, onPause, progress) {
       save()
       savetime = 0
     }
-    if (render) renderer.render(scene, camera)
+    if (render) paint(state)
     state.frames++
   }
   function loop(now) {
