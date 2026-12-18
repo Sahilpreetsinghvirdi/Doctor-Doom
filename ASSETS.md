@@ -14,5 +14,6 @@ The storm panorama was generated for this project. The following Poly Haven scan
 | mason | [Old Stone Wall 02](https://polyhaven.com/a/old_stone_wall_02) |
 | trim | [Modular Fort 01](https://polyhaven.com/a/modular_fort_01) |
 | cloth | [Denim Fabric 03](https://polyhaven.com/a/denim_fabric_03) |
+| twig | [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) |
 
 The mesh library in `public/art/ruins.glb` uses normalized unit bounds and retained texture coordinates. Meshoptimizer simplified the scans into named detail levels L0 and L1. Materials are assigned at runtime. The texture suffix N indicates a tangent-space normal map and R packs ambient occlusion, roughness and metalness.

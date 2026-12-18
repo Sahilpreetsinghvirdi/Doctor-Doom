@@ -34,28 +34,30 @@ export function fb(x, y) {
     (1 - v) * (n(a, b) * (1 - u) + n(a + 1, b) * u) + v * (n(a, b + 1) * (1 - u) + n(a + 1, b + 1) * u)
   )
 }
-export function fault(x, z) {
-  const a = x - 26 - Math.sin(z * 0.033) * 15 - 9 * Math.cos(z * 0.083) - 0.155 * (z - 100)
-  const b = z + 34 + Math.sin(x * 0.04) * 14 + Math.sin(x * 0.085) * 5
-  const c = x + 98 + Math.sin(z * 0.047) * 13 + 0.42 * z
-  const d = Math.min(Math.abs(a), Math.abs(b), Math.abs(c))
-  return d + fb(x * 0.18, z * 0.18) * 4 + fb(x * 0.035, z * 0.035) * 5 - 2.6
+// The old king's road descends from the ridge and splits at the gate.
+export const spine=z=>-4+4.45*Math.sin((z-99)*.052)+Math.max(0,38-z)*.115
+export function road(x,z){
+  return Math.min(Math.abs(x-spine(z)),Math.abs(z-(56-Math.abs(x)*.78+6*Math.sin(x*.076)))*.78)
 }
-export function height(x, z) {
-  const r = Math.hypot(x, z)
-  let y =
-    fb(x * 0.012, z * 0.012) * 26 +
-    fb(x * 0.033, z * 0.033) * 9 +
-    fb(x * 0.08, z * 0.08) * 2 +
-    fb(x * 0.22, z * 0.22) * 0.6
-  y +=
-    19 * Math.exp(-((x * x + (z - 144) ** 2) / 2300)) +
-    24 * Math.exp(-(((x - 20) ** 2 + (z + 165) ** 2) / 5400))
-  y += clamp((r - 280) / 90, 0, 1.5) * (22 + fb(x * 0.022, z * 0.022) * 50 + fb(x * 0.08, z * 0.08) * 9)
-  // Keep the arena edges navigable with a shallow approach.
-  for (const s of sites) {
-    const d = (x - s.x) ** 2 + (z - s.z) ** 2
-    if (d < 1400) y += ((s === sites[3] ? 24 : 1) - y) * smooth(clamp((1400 - d) / 1250))
-  }
-  return y - 2.2 * smooth(clamp(1 - fault(x, z) * 0.31))
+export function fault(x,z){
+ const rift=x-43-17*Math.sin(z*.043)-7*Math.sin(z*.112)
+ const left=x+95+26*Math.cos(z*.021)+6*Math.sin(z*.18)
+ const ravine=z+46+13*Math.cos(x*.036)+3*Math.sin(x*.118)
+ const dist=Math.min(Math.abs(rift),Math.abs(left),Math.abs(ravine))
+ return dist-2.35+fb(x*.139,z*.139)*3.2+fb(x*.37,z*.37)*1.4
+}
+export function height(x,z){
+ const d=road(x,z)
+ const ridge=(cx,cz,rx,rz)=>Math.exp(-(((x-cx)/rx)**2+((z-cz)/rz)**2))
+ const basin=Math.hypot(x,z)
+ const noise=fb(x*.014,z*.014)*19+fb(x*.043,z*.043)*6+fb(x*.084,z*.084)*1.4+fb(x*.25,z*.25)*.51
+ const plateau=21*ridge(-7,154,68,61)+43*ridge(23,-174,62,58)+18*ridge(181,-60,70,69)+13*ridge(-182,-99,72,65)
+ const shoulders=34*ridge(-93,99,34,52)+20*ridge(92,100,34,46)+25*ridge(-128,-27,48,40)+34*ridge(109,-165,42,83)
+ const slope=clamp((basin-215)/115)
+ let y=plateau+shoulders+.8*noise*smooth(clamp(d/18))+.14*noise+ slope*(19+fb(x*.018,z*.018)*21+fb(x*.055,z*.055)*9)
+ for(let i=0;i<sites.length;i++){
+   const s=sites[i],ds=(x-s.x)**2+(z-s.z)**2
+   if(ds<1521)y+=([1,12,17,41][i]-y)*smooth(clamp((1521-ds)/1280))
+ }
+ return y-.98*smooth(clamp(1-fault(x,z)*.33))
 }
