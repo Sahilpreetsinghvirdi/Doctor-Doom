@@ -1,14 +1,36 @@
 # Doctor Doom — Reign of Ash
 
-Fly through a storm over the Ashlands, break three seals in any order and fight the Tempest Regent at the Black Throne.
+Play through twenty memories sealed inside Doom’s mask, or explore the Ashlands and fight the Tempest Regent at the Black Throne.
 
 **[Latest GitHub Release](https://github.com/Sahilpreetsinghvirdi/Doctor-Doom/releases/latest)** · [Download the game](https://github.com/Sahilpreetsinghvirdi/Doctor-Doom/releases/latest/download/Doctor-Doom.html) · [Animated GLB](https://github.com/Sahilpreetsinghvirdi/Doctor-Doom/releases/latest/download/Doctor-Doom.glb)
 
-Open **Doctor-Doom.html** in a browser with WebGL 2 and hardware acceleration. Choose **Enter World** or **Continue**. The game includes its art, sound, character and fonts. The separate GLB is for use in 3D tools. If your browser blocks local pages, run the project from a local server using the steps below.
+Open **Doctor-Doom.html** in a browser with WebGL 2 and hardware acceleration. Choose **Story Mode → Begin story** for the campaign, or **Open World** for the original adventure. The game includes its art, sound, character and fonts. The separate GLB is for use in 3D tools. If your browser blocks local pages, run the project from a local server using the steps below.
+
+## The Last Testament · v0.3.0
+
+![Chapter selection and comic reading guide for God Emperor Doom](docs/story.jpg)
+
+Doom addresses his goddaughter in a record hidden inside his mask. Relive 81 objectives across five acts. The story adapts major events from the main comics continuity through *One World Under Doom* and its aftermath. The chapter screen lists issues to read alongside each memory.
+
+| Act | Chapters | Story |
+| --- | --- | --- |
+| I · Son of Latveria | 01–04 | Follow Werner into the snow, power the university experiment, forge the mask and take the castle. |
+| II · Beyond the Earth | 05–08 | Operate the time platform, steal the Power Cosmic, escape Camelot and face the first Battleworld. |
+| III · Debts of Blood | 09–12 | Experience a world under mind control, descend to Cynthia’s prison and learn the history of the two Valerias. |
+| IV · The Last Universe | 13–16 | Open the vibranium vault, navigate the incursions, rule Battleworld and take up the Iron Man mantle. |
+| V · What Remains | 17–20 | Face the Antlion crisis, end the long night, rule Earth and make Doom’s final bargain. |
+
+The campaign is a condensed fan interpretation. You stay in Doom’s armor and revisit the same Ashlands landscape as it changes with each memory. The encounters, narration and enemies are original. Other comics characters appear in the writing. The story uses a fixed ending.
+
+**Follow the gold diamond.** Hold **T** to recall the current line and objective. Hold **G** at a relic until the bar fills. At a time dial, tap **G** as the moving line crosses the gold band three times. A spell prompt requires a successful cast within five metres.
+
+**In flight**, use **Space** to take off and **Z** or **X** to rise or descend. The first ring starts the clock. Return to it to retry a course. During defenses, stay within ten metres and press **E** to reflect shots aimed at the light. Kill the attackers before integrity falls to zero. Bosses can summon reinforcements, drain life or call down strikes. Leave the warning circle or use Aegis.
+
+**Checkpoints** save automatically at each new objective. Use **Pause → Retry checkpoint** to restart the objective, or **Pause → Chapters** to replay a completed chapter. The campaign keeps your furthest checkpoint and has its own save, separate from Open World.
 
 ![The ruined causeway viewed from the starting ridge](docs/ridge.jpg)
 
-## The Ashlands in v0.2.1
+## The Ashlands
 
 Follow a wet stone causeway past the ruined arches, fly through the Crown of Cinders or climb the processional road to the cathedral. High graphics quality adds multisampling to the depth fog, light shafts, glow and shadows. Use Medium or Low if movement feels slow.
 
@@ -20,7 +42,7 @@ The PC layout is the default. The only permanent instrument is the compass and i
 
 The compass rotates with the camera and zooms out when you fly. The green arc tracks health. Damage leaves a short amber trail, and a blue arc shows the remaining duration of Aegis. Red dots mark nearby enemies. Gold and mint diamonds show objectives and relics. Press **M** to see the whole valley.
 
-Go toward the gold diamond, destroy the sentinels, and get within ten metres of the seal. Each green relic restores your health and increases damage by 9%. Flight keeps you above the molten ground. If you lose your bearings, open the world map. After the boss falls you can explore freely.
+In Open World, go toward the gold diamond, destroy the sentinels, and get within ten metres of the seal. Each green relic restores your health and increases damage by 9%. Flight keeps you above the molten ground. If you lose your bearings, open the world map. After the boss falls you can explore freely.
 
 | Input | Action |
 | --- | --- |
@@ -37,7 +59,8 @@ Go toward the gold diamond, destroy the sentinels, and get within ten metres of 
 | Space | Toggle flight |
 | Z or X | Rise or descend during flight |
 | Shift | Sprint or accelerate in flight |
-| Hold T | Reveal objective, distance and health |
+| Hold T | Reveal objective, distance, health and current story narration |
+| G | Hold to interact with story objects or tap to synchronize time dials |
 | M | World map |
 | V or H | Reverse the camera or hide the interface |
 | Esc or P | Pause, change options or save and exit |
@@ -48,7 +71,7 @@ Choose **Pause → Return to the ridge** to return to the starting overlook whil
 
 **Settings → Import GLB** equips a local binary glTF 2.0 character up to 96 MB for the current session. Use a Y-up model facing +Z, with embedded buffers and textures. In-place animations named Idle, Walk, Run, Hover and Cast work best. A static model glides in its existing pose. **Restore** switches back to Doom with his simulated cloak.
 
-Checkpoints are stored in this browser. The hosted and offline editions have separate saves. Defeated seals, relics, location and victory persist. Active enemies reset on reload. To start over, choose **Settings → Start new journey** from the title screen.
+Checkpoints are stored in this browser. The hosted and offline editions have separate saves. Defeated seals, relics, location and victory persist. Active enemies reset on reload. To restart Open World, choose **Settings → Start new journey** from the title screen.
 
 ## Development
 
@@ -61,10 +84,10 @@ npm run dev
 
 | Command | Result |
 | --- | --- |
-| `npm test` | Checks a rendered frame, menus, keyboard and touch controls, death, saves, combat, all seven relics and victory. The combat test sets up each arena directly. A separate flight test traverses the world with movement controls. |
+| `npm test` | Checks a rendered frame, menus, keyboard and touch controls, death, saves, combat, all seven relics and victory. Also completes all 81 campaign objectives, tests chapter replay, failures and save isolation. Tests place Doom near ground encounters. Flight routes use movement controls. |
 | `npm run build` | Builds the hosted edition in `dist/` |
 | `npm run preview` | Serves that production build locally |
-| `npm run release` | Builds the hosted game and prepares the standalone HTML and GLB release assets in `dist/`. Verifies the model file and checks the standalone game with the browser offline after serving the HTML. |
+| `npm run release` | Builds the hosted game and prepares the standalone HTML and GLB release assets in `dist/`. Verifies the model file and checks both game modes with the browser offline after serving the HTML. |
 | `npm run model` | Exports the character to `downloads/Doctor-Doom.glb`, then checks dimensions and animation clips by loading the export |
 
 ## Assets and scope
