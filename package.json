@@ -1,6 +1,6 @@
 {
   "name": "doctor-doom-reign-of-ash",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A third-person sorcery game in the Ashlands",
   "scripts": {
     "test": "node tests/play.mjs",

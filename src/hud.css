@@ -15,7 +15,7 @@
   --ivory: #fff3dc;
   --brass: #f6cf87;
   --safe: min(4vw, 6vh);
-  --hud-radius: clamp(132px, min(15vw, 24vh), 228px);
+  --hud-radius: clamp(117px, min(11.25vw, 18.2vh), 184px);
   font:
     500 15px Barlow,
     sans-serif;
@@ -50,8 +50,6 @@
 }
 #hud .readout,
 #hud .quest,
-#hud .hint,
-#hud .cast,
 #hud .toast,
 #hud .reticle,
 #hud #pause,
@@ -78,48 +76,52 @@
   height: 100%;
   transition: filter 0.3s;
 }
-#worldmap:hover canvas {
-  filter: brightness(1.15);
+#hud:not(.touch) #worldmap {
+  pointer-events: none;
+  cursor: default;
 }
-.health {
+#hud:not(.touch) .readout {
+  opacity: 0.92;
+  left: clamp(21px, 2.8vw, 64px);
+  bottom: clamp(18px, 4vh, 60px);
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+  transform-origin: bottom left;
+}
+#hud:not(.touch).tracking .readout {
+  transform: scale(1.12);
+  opacity: 1;
+}
+.telemetry {
   position: absolute;
-  bottom: -3%;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  color: #f8f3e4;
-  background: linear-gradient(135deg, #212a28, #0a110f);
-  border: 1px solid #bdab7c;
-  border-radius: 50px;
-  min-width: 33%;
-  padding: 2px 8px 3px;
-  font: 500 clamp(13px, 1.7vh, 18px) var(--label);
-  font-variant-numeric: tabular-nums;
+  bottom: 5%;
+  left: 103%;
+  white-space: nowrap;
+  opacity: 0;
+  font: 500 13px var(--label);
+  letter-spacing: 0.16em;
+  color: #d3e2d5;
+  transition: opacity 0.2s;
 }
-.health svg {
-  width: 0.78em;
-  height: 0.78em;
-  fill: #71e3aa;
+#hud:not(.touch).tracking .telemetry {
+  opacity: 1;
 }
-.health b {
-  font-weight: 500;
+#hud:not(.tracking) .quest {
+  opacity: 0;
+  transform: translateY(7px);
 }
-.health.danger svg {
-  fill: #ff614c;
-}
-.health.danger {
-  border-color: #ff7959;
-  box-shadow: 0 0 15px #ed3518a8;
+#hud.choosing .readout {
+  opacity: 0;
 }
 .quest {
   right: var(--safe);
   bottom: calc(var(--safe) * 0.97);
   text-align: right;
   filter: drop-shadow(0 2px 5px #070909);
-  transition: opacity 0.28s;
+  transition:
+    opacity 0.2s,
+    transform 0.25s;
 }
 .quest.dim {
   opacity: 0.35;
@@ -131,8 +133,6 @@
   gap: 10px;
 }
 .mission em,
-.hint,
-.cast span,
 .wheelcenter i,
 .wheelguide {
   font: 500 clamp(12px, 1.6vh, 16px) var(--label);
@@ -189,19 +189,6 @@
   width: 20px;
   height: 20px;
 }
-.hint {
-  left: var(--safe);
-  bottom: calc(var(--hud-radius) + var(--safe) * 0.91);
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  letter-spacing: 0.09em;
-  color: #fff2db;
-}
-.hint u {
-  width: 4px;
-}
-.hint kbd,
 .wheelguide kbd {
   background: #0b1513a8;
   font-size: 12px;
@@ -209,8 +196,6 @@
   text-transform: none;
 }
 .toast,
-.hint,
-.cast,
 .reticle {
   opacity: 0;
   transition:
@@ -218,8 +203,6 @@
     transform 0.3s;
 }
 .toast.show,
-.hint.show,
-.cast.show,
 .reticle.show {
   opacity: 1;
 }
@@ -239,78 +222,39 @@
 .toast.show {
   transform: translate(-50%, 0);
 }
-.cast {
-  left: calc(var(--hud-radius) + var(--safe));
-  bottom: calc(var(--safe) * 1.24);
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  transform: translateX(-8px);
-}
-.cast.show {
-  transform: translateX(0);
-}
-.cast i {
-  display: grid;
-  place-items: center;
-  border: 1px solid #d6be8b;
-  background: #0e201fc9;
-  width: 40px;
-  height: 40px;
-  color: #85ebc0;
-  transform: rotate(45deg);
-}
-.cast i svg {
-  width: 27px;
-  transform: rotate(-45deg);
-}
-.cast b {
-  display: block;
-  font: 600 16px var(--serif);
-}
-.cast span {
-  letter-spacing: 0.1em;
-}
 .reticle {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 5px;
-  height: 5px;
+  width: 3px;
+  height: 3px;
   border-radius: 50%;
   background: #fff9df;
   box-shadow: 0 0 3px 1px #14171599;
 }
 .reticle i,
-.reticle::before {
-  position: absolute;
+.reticle::after {
   content: '';
-  top: 50%;
+  position: absolute;
   left: 50%;
+  top: 50%;
   transform: translate(-50%, -50%);
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid #ffeabfaa;
-  transition:
-    width 0.26s,
-    height 0.26s;
-}
-.reticle::before {
-  width: 34px;
-  height: 34px;
-  border: 2px solid transparent;
-  border-left-color: #adffd6;
-  border-right-color: #adffd6;
+  width: 27px;
+  height: 1px;
+  background: linear-gradient(90deg, #fff7de 19%, transparent 19% 81%, #fff7de 81%);
+  filter: drop-shadow(0 1px 1px #000b);
   opacity: 0;
-  transition: opacity 0.22s;
+  transition:
+    opacity 0.17s,
+    width 0.18s;
 }
-.reticle.focus::before {
-  opacity: 1;
+.reticle::after {
+  transform: translate(-50%, -50%) rotate(90deg);
 }
-.reticle.focus i {
-  width: 14px;
-  height: 14px;
+.reticle.focus i,
+.reticle.focus::after {
+  opacity: 0.82;
+  width: 22px;
 }
 .bars > div,
 #boss > div {
@@ -480,29 +424,26 @@
   color: #f5ddaf;
   letter-spacing: 0.11em;
 }
-#hud.choosing .hint,
 #hud.choosing .toast {
   opacity: 0;
 }
-@media (pointer: coarse) {
-  #hud {
+#hud.touch {
+  & {
     --hud-radius: clamp(94px, 23vh, 156px);
     --safe: 16px;
     isolation: isolate;
   }
-  #hud .mobile {
+  & .mobile {
     display: flex;
   }
-  #hud .look {
+  & .look {
     pointer-events: auto;
   }
   .readout {
     top: 10px;
     bottom: auto;
   }
-  .hint {
-    display: none;
-  }
+
   .quest {
     top: 18px;
     right: 67px;
@@ -531,8 +472,8 @@
     gap: 10px;
     align-items: flex-end;
   }
-  #hud .touchkeys button,
-  #hud #boost,
+  & .touchkeys button,
+  & #boost,
   #pause,
   .pad {
     width: 46px;
@@ -544,12 +485,12 @@
     justify-content: center;
   }
   .touchkeys button:active,
-  #hud .touchkeys .active,
-  #hud #boost:active {
+  & .touchkeys .active,
+  & #boost:active {
     border-color: #80f8c5;
     box-shadow: inset 0 0 14px #2ef7a155;
   }
-  #hud .touchkeys [data-hold='KeyJ'] {
+  & .touchkeys [data-hold='KeyJ'] {
     width: 62px;
     height: 62px;
     color: #9af0c7;
@@ -570,7 +511,7 @@
     gap: 10px;
     font-size: 22px;
   }
-  #hud .pad {
+  & .pad {
     left: 4%;
     width: 94px;
     height: 94px;
@@ -585,9 +526,7 @@
   #boost {
     left: calc(4% + 104px);
   }
-  .cast {
-    display: none;
-  }
+
   .toast {
     top: 32%;
     width: max-content;
@@ -595,7 +534,7 @@
     max-width: 63%;
     font-size: 12px;
   }
-  #hud:has(#boss:not([hidden])) .toast {
+  &:has(#boss:not([hidden])) .toast {
     top: 32%;
   }
   #boss {
@@ -629,10 +568,7 @@
   .mission em {
     font-size: 11px;
   }
-  .cast,
-  .hint {
-    display: none;
-  }
+
   .touchkeys {
     gap: 6px;
     bottom: 4%;
@@ -646,7 +582,7 @@
     left: 7%;
     bottom: calc(4% + 94px);
   }
-  .readout {
+  #hud.touch .readout {
     left: 6px;
   }
   .toast {

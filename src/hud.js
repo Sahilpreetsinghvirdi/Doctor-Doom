@@ -1,6 +1,6 @@
 import './hud.css'
 import { dist, sites, clamp } from './terrain'
-import { icon, powers } from './icons'
+import { icon } from './icons'
 import { createRadar } from './radar'
 import { powerWheel } from './wheel'
 export function makeHud(target, state, battle, onPause) {
@@ -12,20 +12,17 @@ export function makeHud(target, state, battle, onPause) {
  <div class="vignette"></div><div class="pain"></div>
  <div class="look mobile"></div>
  <div class="readout">
-   <button id="worldmap" title="World map · M" aria-label="World map"><canvas></canvas>
-     <span class="health"><svg viewBox="0 0 20 20"><path d="M10 18 2 10C-3 3 6-1 10 5 14-1 23 3 18 10Z"/></svg><b>100</b></span>
-   </button>
+   <button id="worldmap" aria-label="World map"><canvas></canvas></button>
+   <div class="telemetry"></div>
  </div>
  <div class="quest">
    <div class="mission"><i></i><em></em><i></i></div>
    <b></b><span></span>
  </div>
- <button id="pause" title="Pause · Esc" aria-label="Pause">${icon('pause')}</button>
- <div class="hint"><kbd>Tab</kbd> Powers <u></u> <kbd>M</kbd> Map</div>
+ <button class="mobile" id="pause" title="Pause · Esc" aria-label="Pause">${icon('pause')}</button>
  <div id="boss" hidden>Tempest Regent<div><i></i></div></div>
  <div class="reticle"><i></i></div><div class="bars"></div>
  <div class="toast"></div>
- <div class="cast"><i></i><div><b></b><span></span></div></div>
  <div class="mobile pad"><i></i></div>
  <div class="mobile touchkeys">
    <button id="openWheel" aria-label="Powers"><svg viewBox="0 0 32 32">${Array.from({ length: 6 }, (_, i) => '<path transform="rotate(' + i * 60 + ' 16 16)" d="M11 5Q16 3 21 5L18 11Q16 10 14 11Z"/>').join('')}</svg></button>
@@ -40,8 +37,7 @@ export function makeHud(target, state, battle, onPause) {
     expiry = -1,
     hidden = false,
     dragging = null,
-    refresh = true,
-    lastCast = -1
+    refresh = true
   const bars = Array.from({ length: 25 }, () => {
     const bar = document.createElement('div')
     bar.innerHTML = '<i></i>'
@@ -115,11 +111,16 @@ export function makeHud(target, state, battle, onPause) {
     hidden = false
     refresh = true
     expiry = -1
-    lastCast = -1
     clear()
   }
   function draw(spin) {
-    const { p, camera, time, keys, used, usedAt } = state
+    const { p, camera, time, keys } = state
+    const touch = !!state.prefs.touch
+    const tracking = keys.has('KeyT') || touch
+    el.classList.toggle('touch', touch)
+    el.classList.toggle('tracking', tracking && !state.wheel)
+    $('#worldmap').tabIndex = touch ? 0 : -1
+    $('.telemetry').textContent = Math.ceil(state.hp) + ' HP'
     const focus = state.aim || keys.has('KeyC')
     el.classList.toggle('clean', hidden && !state.wheel)
     el.classList.toggle('intro', spin > 0.08 && !state.wheel)
@@ -132,11 +133,8 @@ export function makeHud(target, state, battle, onPause) {
     const boss = battle.enemies.find((e) => e.boss && e.hp > 0)
     const d = obj ? dist(obj, p) : 0
     const guards = battle.enemies.filter((e) => e.site === index && e.hp > 0).length
-    const threat = battle.enemies.some((e) => e.hp > 0 && dist(p, e.pos) < 28)
     radar.render(obj, found, broken, refresh)
     refresh = false
-    $('.health b').textContent = Math.ceil(state.hp)
-    $('.health').classList.toggle('danger', state.hp < 26)
     $('.mission em').textContent = state.won
       ? 'Free roam'
       : broken.length < 3
@@ -152,32 +150,18 @@ export function makeHud(target, state, battle, onPause) {
         : index === 3 && d < 42
           ? 'Defeat the Tempest Regent'
           : (index === 3 ? 'Reach the throne' : 'Break the seal') + '　·　' + Math.round(d) + ' m'
-    $('.quest').classList.toggle('dim', focus)
+    $('.quest').classList.toggle('dim', !!focus && touch)
     $('.toast').classList.toggle('show', time < expiry)
     $('.pain').style.opacity = state.hit
-    $('.hint').classList.toggle('show', time < 10 && !focus && !threat)
     $('#flight').hidden = !state.fly
     $('[data-power="5"]').classList.toggle('active', state.fly)
     $('.reticle').classList.toggle('focus', !!focus)
-    $('.reticle').classList.toggle('show', focus || threat || state.cast > 0.2)
-    const recent = time - usedAt
-    const cast = $('.cast')
-    cast.classList.toggle('show', used > 0 && used < 5 && recent < 1.46)
-    if (lastCast !== usedAt && used > 0 && used < 5) {
-      lastCast = usedAt
-      $('.cast i').innerHTML = icon(powers[used][0])
-      $('.cast b').textContent = powers[used][2]
-    }
-    if (used > 0 && used < 5 && recent < 1.6)
-      $('.cast span').textContent =
-        used === 2
-          ? 'Reflecting   ·   ' + battle.ward.toFixed(1) + ' s'
-          : 'Cooldown   ·   ' + battle.cd[used].toFixed(1) + ' s'
+    $('.reticle').classList.toggle('show', focus || (state.spell === 0 && state.cast > 0.34))
     $('#boss').hidden = !boss || dist(boss.pos, p) > 62
     if (boss) $('#boss i').style.width = (100 * boss.hp) / boss.max + '%'
     bars.forEach((b, i) => {
       const e = battle.enemies[i]
-      if (!e || e.hp <= 0 || dist(p, e.pos) > 27 || e.boss || (e.hp === e.max && !focus)) {
+      if (!e || e.hp <= 0 || dist(p, e.pos) > 27 || e.boss || !focus || e.hp === e.max) {
         b.hidden = true
         return
       }

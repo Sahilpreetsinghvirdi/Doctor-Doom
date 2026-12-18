@@ -14,7 +14,14 @@ const read = (key, fallback) => {
     return fallback
   }
 }
-const prefs = { sound: 0.5, sensitivity: 1, quality: 'High', shake: true, ...read('ash-options', {}) }
+const prefs = {
+  touch: false,
+  sound: 0.5,
+  sensitivity: 1,
+  quality: 'High',
+  shake: true,
+  ...read('ash-options', {}),
+}
 let avatar = null,
   importing = false
 let game,
@@ -70,6 +77,7 @@ function settings() {
     `<div class="row"><label for="sound">Sound volume</label><input id="sound" type="range" min="0" max="1" step=".05" value="${prefs.sound}"></div>
   <div class="row"><label for="sensitivity">Look sensitivity</label><input id="sensitivity" type="range" min=".25" max="2" step=".05" value="${prefs.sensitivity}"></div>
   <div class="row"><label for="quality">Graphics</label><select id="quality">${['Low', 'Medium', 'High'].map((q) => '<option ' + (prefs.quality === q ? 'selected' : '') + '>' + q + '</option>').join('')}</select></div>
+  <div class="row"><label for="touch">On-screen touch controls</label><input type="checkbox" id="touch" ${prefs.touch ? 'checked' : ''}></div>
   <div class="row"><label for="shake">Camera shake</label><input type="checkbox" id="shake" ${prefs.shake ? 'checked' : ''}></div>
   <div class="row import">
     <p><strong>Character model</strong><output id="modelStatus" aria-live="polite"></output></p>
@@ -140,7 +148,7 @@ const keyList = [
   ['Power wheel', 'Hold Tab · point · release'],
   ['Quick cast', 'Q E R F'],
   ['Reverse view / hide HUD', 'V / H'],
-  ['World map', 'M'],
+  ['Show objective / world map', 'Hold T · M'],
   ['Pause / resume', 'Esc · P'],
 ]
 function show(type) {

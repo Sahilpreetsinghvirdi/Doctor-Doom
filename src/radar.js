@@ -120,7 +120,7 @@ export function createRadar(canvas, state, battle) {
     c.setTransform(2.5, 0, 0, 2.5, 260, 260)
     c.clearRect(-104, -104, 208, 208)
     circle(c, 98)
-    c.fillStyle = '#090f10eb'
+    c.fillStyle = '#0a1011d1'
     c.fill()
     c.save()
     circle(c, 84)
@@ -194,13 +194,13 @@ export function createRadar(canvas, state, battle) {
     c.fill()
     c.restore()
     stroke(84, 0, TAU, '#bcb58da8', 1.1)
-    stroke(97.4, 0, TAU, '#e8c995bf', 1.4)
+    stroke(97.4, 0, TAU, '#ddceae9c', 1.05)
     for (let i = -11; i <= 11; i++) {
       const a = -Math.PI / 2 + (i * Math.PI) / 22
       c.beginPath()
       c.moveTo(87 * cos(a), 87 * sin(a))
       c.lineTo((i % 3 === 0 ? 94 : 90) * cos(a), (i % 3 === 0 ? 94 : 90) * sin(a))
-      c.strokeStyle = i % 3 === 0 ? '#dac8a4' : '#aaac9c8c'
+      c.strokeStyle = i % 3 === 0 ? '#e5d8c0' : '#b6b9ac89'
       c.lineWidth = i % 3 === 0 ? 1.5 : 1
       c.stroke()
     }
@@ -219,13 +219,13 @@ export function createRadar(canvas, state, battle) {
       span = Math.PI - 0.072
     stroke(90.6, start, start + span, '#33423b', 7)
     if (trail > 0) stroke(90.6, start + span * (1 - trail / 100), start + span, '#ffc896', 7)
-    c.shadowBlur = 11
-    c.shadowColor = hp < 26 ? '#f84835' : '#39de9b'
+    c.shadowBlur = 5
+    c.shadowColor = hp < 26 ? '#f84835' : '#3a966b'
     if (shown > 0.1)
-      stroke(90.6, start + span * (1 - shown / 100), start + span, hp < 26 ? '#ff7459' : '#67e7ab', 6.5)
+      stroke(90.6, start + span * (1 - shown / 100), start + span, hp < 26 ? '#ff7459' : '#97dec1', 5.2)
     c.shadowBlur = 0
-    for (let i = 1; i < 10; i++)
-      stroke(90.6, start + (span * i) / 10 - 0.009, start + (span * i) / 10 + 0.009, '#121e1bcc', 7)
+    for (let i = 1; i < 5; i++)
+      stroke(90.6, start + (span * i) / 5 - 0.009, start + (span * i) / 5 + 0.009, '#121e1bcc', 7)
     if (battle.ward > 0) stroke(81, Math.PI * (1 - battle.ward / 4), Math.PI, '#a0f7ff', 3)
   }
   function map() {

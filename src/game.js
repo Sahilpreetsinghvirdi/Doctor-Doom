@@ -147,8 +147,6 @@ export async function createGame(target, prefs, onPause, progress) {
       state.alt = state.fly ? Math.max(4.8, state.alt) : 0
       motion.launch()
       sound('fly')
-      if (state.fly && !matchMedia('(pointer: coarse)').matches)
-        hud.message('Z   Rise     /     X   Descend     /     Shift   Boost', 2.6)
     } else if (key === 'KeyV') {
       state.yaw += PI
       state.pitch = 0.07
