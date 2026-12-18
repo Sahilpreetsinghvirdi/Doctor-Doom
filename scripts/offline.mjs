@@ -7,6 +7,7 @@ const types = {
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
+  '.glb': 'model/gltf-binary',
 }
 function data(file) {
   return 'data:' + types[extname(file)] + ';base64,' + readFileSync(file).toString('base64')
