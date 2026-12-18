@@ -156,12 +156,14 @@ export function createRadar(canvas, state, battle) {
       const q = point(x, z)
       if (q) jewel(c, ...q, r, col)
     }
-    relics.forEach(([x, z], i) => {
-      if (!found.includes(i)) marker(x, z, 3.4, mint)
-    })
-    sites.forEach((site, i) => {
-      if (site !== obj && !broken.includes(i) && i < 3) marker(site.x, site.z, 4.2, gold)
-    })
+    if (!state.story)
+      relics.forEach(([x, z], i) => {
+        if (!found.includes(i)) marker(x, z, 3.4, mint)
+      })
+    if (!state.story)
+      sites.forEach((site, i) => {
+        if (site !== obj && !broken.includes(i) && i < 3) marker(site.x, site.z, 4.2, gold)
+      })
     for (const e of battle.enemies) {
       if (e.hp <= 0) continue
       const q = point(e.pos.x, e.pos.z)
@@ -233,6 +235,10 @@ export function createRadar(canvas, state, battle) {
     const { found, broken } = battle.data()
     const marker = (x, z, text, color) =>
       `<span style="left:${50 + x / 7.04}%;top:${50 + z / 7.04}%;color:${color}">${text}</span>`
+    if (state.story) {
+      const g = state.story.goal
+      return `<div class="cartography" style="background-image:url(${uri})">${marker(g.x, g.z, '◆', gold)}${marker(state.p.x, state.p.z, '<b style="transform:rotate(' + state.yaw + 'rad)">▲</b>', '#fff')}</div><div class="legend"><span style="color:${gold}">◆　${g.name}</span><span>▲　Doom</span></div>`
+    }
     return `<div class="cartography" style="background-image:url(${uri})">${sites.map(({ x, z }, i) => marker(x, z, broken.includes(i) || (i === 3 && state.won) ? '✓' : ['I', 'II', 'III', 'IV'][i], gold)).join('')}${relics.map(([x, z], i) => (found.includes(i) ? '' : marker(x, z, '◆', mint))).join('')}${marker(state.p.x, state.p.z, '<b style="transform:rotate(' + state.yaw + 'rad)">▲</b>', '#fff')}</div><div class="legend">${sites.map(({ name }, i) => '<span>' + ['I', 'II', 'III', 'IV'][i] + '　' + name + '</span>').join('')}<span style="color:#71ffd0">◆　Relic</span><span>▲　Doom</span></div>`
   }
   return { render, map }

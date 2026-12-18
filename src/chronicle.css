@@ -1,0 +1,189 @@
+#panel.volume,
+#panel.ending {
+  --pad: clamp(24px, 3.2vw, 56px);
+  padding: var(--pad);
+  width: min(1060px, 93vw);
+  background:
+    linear-gradient(96deg, #080f10f5 27%, #091111e3 70%, #111d1baa),
+    linear-gradient(0deg, #040809 4%, transparent 70%),
+    url('/art/portrait.png') right 2% top 8% / auto 115% no-repeat,
+    #101813;
+  border-color: #c6a16980;
+}
+#panel.volume h2,
+#panel.ending h2 {
+  color: #ffe2ad;
+  font-size: clamp(22px, 3vw, 40px);
+  letter-spacing: 0.04em;
+  margin-right: 27px;
+}
+.library {
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  gap: var(--pad);
+  align-items: stretch;
+}
+.spine {
+  position: relative;
+  max-height: min(57dvh, 566px);
+  overflow-y: auto;
+  padding-right: 14px;
+  scrollbar-color: #896843 #1b2322;
+  scrollbar-width: thin;
+}
+.spine h4,
+.folio,
+.source,
+.guide,
+.epilogue,
+.task small {
+  display: block;
+  font: 500 clamp(13px, 1.7vh, 16px)/1.42 var(--label);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #dfb67d;
+}
+.spine h4 {
+  margin: 20px 0 9px;
+}
+.spine h4:first-child {
+  margin-top: 8px;
+}
+.spine button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  width: 100%;
+  min-height: 43px;
+  padding: 8px 10px;
+  font-size: clamp(14px, 1.28vw, 18px);
+  border-left: 2px solid transparent;
+}
+.spine button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.spine small,
+.spine i {
+  color: #d7b889;
+  font: 500 14px var(--label);
+}
+.spine i {
+  margin-left: auto;
+}
+.spine button[aria-current='true'],
+.spine button:hover:enabled {
+  background: linear-gradient(90deg, #bd753049, transparent);
+  border-left-color: #ffbd6a;
+  color: #ffdfab;
+}
+.leaf {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  max-width: 570px;
+  padding-top: 12px;
+}
+.leaf h3 {
+  font: 600 clamp(24px, 2.6vw, 41px)/1.15 var(--serif);
+  margin: 10px 0 16px;
+}
+.leaf p,
+#panel.ending p {
+  font:
+    normal clamp(17px, 1.44vw, 21px)/1.5 Georgia,
+    serif;
+  color: #fff3df;
+  text-shadow: 0 1px 7px #000;
+}
+.source,
+.guide {
+  margin: 14px 0;
+  text-transform: none;
+  color: #cdc1ae;
+  letter-spacing: 0.046em;
+  font-family: Barlow, sans-serif;
+  font-size: 14px;
+}
+.task {
+  margin: 12px 0 8px;
+  font-size: 18px;
+}
+.task small {
+  margin-bottom: 4px;
+}
+.leaf .action {
+  width: auto;
+  min-width: 235px;
+  padding-inline: 28px;
+}
+.leaf .action,
+.ending .action:first-of-type {
+  background: linear-gradient(90deg, #8b4a22a1, #50270e80);
+  border-color: #dea867a8;
+}
+.leaf .action:hover,
+.ending .action:hover {
+  background-color: #a76c3c55;
+}
+#panel.ending {
+  width: min(650px, 92vw);
+}
+#panel.ending p,
+.epilogue {
+  margin-block: 20px;
+}
+@media (max-width: 680px) {
+  .library {
+    display: block;
+  }
+  .spine {
+    max-height: 19vh;
+    border-bottom: 1px solid var(--line);
+  }
+  .leaf .action {
+    width: 100%;
+  }
+  .leaf h3 {
+    margin-bottom: 8px;
+  }
+  #panel.volume,
+  #panel.ending {
+    padding: 18px;
+  }
+  .source,
+  .guide {
+    margin-block: 8px;
+  }
+}
+@media (max-height: 590px) and (min-width: 681px) {
+  #panel.volume,
+  #panel.ending {
+    --pad: 20px;
+  }
+  #panel.volume h2 {
+    padding-bottom: 6px;
+    margin-bottom: 4px;
+  }
+  .leaf h3,
+  .source,
+  .guide,
+  .task {
+    margin-block: 5px;
+  }
+  .leaf p {
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  .leaf {
+    padding-top: 3px;
+  }
+  .leaf .action {
+    padding: 9px;
+  }
+  .spine {
+    max-height: 65dvh;
+  }
+}

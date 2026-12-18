@@ -332,6 +332,9 @@ export function buildBattle(state) {
     enemies.length = 0
     broken = save?.broken || []
     found = save?.found || []
+    nextBoss = state.victory = false
+    ash.material.color.setHex(state.story?.ash ?? 0xff902e)
+    if (state.story) return
     for (let i = 0; i < 3; i++)
       if (!broken.includes(i)) {
         const s = sites[i]
@@ -356,6 +359,17 @@ export function buildBattle(state) {
     state.victory = false
     if (nextBoss) sentinel(sites[3].x, sites[3].z, 3, true)
   }
+  function encounter(goal, number, bossHp = 0) {
+    for (let i = 0; i < number; i++) {
+      const a = (TAU * i) / number + state.time
+      sentinel(goal.x + 12 * sin(a), goal.z + 12 * cos(a), -2)
+    }
+    if (bossHp) {
+      sentinel(goal.x, goal.z, -2, true)
+      const boss = enemies.at(-1)
+      boss.hp = boss.max = bossHp
+    }
+  }
   function data() {
     return { broken, found }
   }
@@ -378,7 +392,7 @@ export function buildBattle(state) {
       scene.remove(e.node)
       state.hp = Math.min(100, state.hp + 7)
       sound(e.boss ? 'nova' : 'hit')
-      if (e.boss) state.victory = true
+      if (e.boss && !state.story) state.victory = true
     }
   }
   function target() {
@@ -489,7 +503,7 @@ export function buildBattle(state) {
       })
     }
     if (n === 4) {
-      if (!taunted) {
+      if (!taunted && !state.story) {
         info('“Hell answers to me.”', 2.5)
         taunted = true
       }
@@ -508,7 +522,8 @@ export function buildBattle(state) {
     const node = group(scene, e.pos)
     put(node, orb, e.boss ? ice : orange, 0, 0, 0, 0.27)
     halo(node, e.boss ? blue : fire, 2.6)
-    const vel = p
+    const core = state.story?.core
+    const vel = (core ? core.pos : p)
       .clone()
       .add(new V(0, 1, 0))
       .sub(e.pos)
@@ -543,8 +558,8 @@ export function buildBattle(state) {
       e.hit = Math.max(0, e.hit - dt)
       e.node.scale.setScalar((e.boss ? 2.45 : 1) * (1 + e.hit))
       e.node.lookAt(p.x, p.y + 1, p.z)
-      const chase = d < (e.boss ? 59 : 36) && dist(e.home, p) < 49
-      const base = chase ? p : e.home,
+      const chase = !!state.story?.core || (d < (e.boss ? 59 : 36) && dist(e.home, p) < 49)
+      const base = state.story?.core?.pos ?? (chase ? p : e.home),
         ang = t * (chase ? 0.24 : 0.45) + e.seed,
         r = chase ? (e.boss ? 18 : 9) : 2.8
       const x = base.x + sin(ang) * r,
@@ -552,13 +567,13 @@ export function buildBattle(state) {
       const alt = chase ? Math.max(p.y + 1.5, height(e.pos.x, e.pos.z) + 2) : height(x, z) + 2.7
       const v = new V(x, alt + sin(t * 2 + e.seed) * 0.62 + (e.boss ? 3.7 : 0), z).sub(e.pos)
       e.pos.add(v.clampLength(0, dt * (chase ? 5.6 : 2.2)))
-      if (chase && (e.shot -= dt) < 0 && e.pos.distanceTo(p) < 42) {
-        e.shot = e.boss ? (e.hp < 600 ? 0.96 : 1.58) : 2.6 + rand()
+      if (chase && (e.shot -= dt) < 0 && e.pos.distanceTo(base) < 42) {
+        e.shot = e.boss ? (e.hp < e.max * 0.52 ? 0.96 : 1.58) : 2.6 + rand()
         shoot(e, 0)
         if (e.boss) {
           shoot(e, 0.16)
           shoot(e, -0.16)
-          if (e.hp < 600) {
+          if (e.hp < e.max * 0.52) {
             arc(e.pos, p, blue)
             damage(4)
           }
@@ -577,6 +592,18 @@ export function buildBattle(state) {
         } else damage(s.from.boss ? 15 : 9)
         s.ttl = 0
       }
+      const core = state.story?.core
+      if (s.ttl > 0 && core && q.distanceTo(core.pos) < 1.8) {
+        if (ward > 0 && p.distanceTo(core.pos) <= 10) {
+          arc(q, s.from.pos)
+          hit(s.from, 48)
+        } else {
+          core.hp = Math.max(0, core.hp - 10)
+          burst(core.pos, fire, 2)
+          sound('hit')
+        }
+        s.ttl = 0
+      }
       if (s.ttl <= 0 || q.y < height(q.x, q.z) - 0.3) {
         scene.remove(s.node)
         shots.splice(i, 1)
@@ -592,7 +619,7 @@ export function buildBattle(state) {
       } else e.fn(u)
     }
     seals.forEach(({ g, crystal, ring, i }) => {
-      g.visible = i === 3 ? nextBoss && !state.won : !broken.includes(i)
+      g.visible = !state.story && (i === 3 ? nextBoss && !state.won : !broken.includes(i))
       if (!g.visible) return
       crystal.rotation.y = t
       crystal.position.y = 3 + sin(t) * 0.46
@@ -610,7 +637,7 @@ export function buildBattle(state) {
       }
     })
     items.forEach((n, i) => {
-      n.visible = !found.includes(i)
+      n.visible = !state.story && !found.includes(i)
       if (!n.visible) return
       n.rotation.y = t * 1.4
       if (dist(n.position, p) < 3.5 && Math.abs(n.position.y - p.y) < 6) {
@@ -623,7 +650,8 @@ export function buildBattle(state) {
     ash.position.copy(p)
     for (let i = 0; i < embers.length; i += 3) {
       embers[i] += dt * 1.7
-      embers[i + 1] += dt * (0.6 + (i % 5) * 0.3)
+      embers[i + 1] += dt * (state.story?.snow ? -1.6 : 1) * (0.6 + (i % 5) * 0.3)
+      if (embers[i + 1] < -20) embers[i + 1] = 20
       if (embers[i] > 20) embers[i] = -20
       if (embers[i + 1] > 20) embers[i + 1] = -20
     }
@@ -640,6 +668,7 @@ export function buildBattle(state) {
     world.hemi.intensity = 1.09 + flash * flash * 2.4
   }
   function objective() {
+    if (state.story) return state.story.goal
     if (state.won) return null
     return sites
       .filter((s, i) => (i === 3 ? nextBoss : !broken.includes(i)))
@@ -647,6 +676,9 @@ export function buildBattle(state) {
   }
   return {
     reset,
+    encounter,
+    burst,
+    arc,
     data,
     clear,
     tick,

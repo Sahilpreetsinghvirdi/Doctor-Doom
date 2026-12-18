@@ -1,3 +1,4 @@
+import { buildCampaign } from './campaign'
 import * as T from 'three'
 import { makeCinema } from './cinema'
 import { createAvatar } from './avatar'
@@ -38,7 +39,8 @@ export async function createGame(target, prefs, onPause, progress) {
   const motion = locomotion(state),
     m = motion.m
   const battle = buildBattle(state),
-    hud = makeHud(target, state, battle, onPause)
+    hud = makeHud(target, state, battle, onPause),
+    campaign = buildCampaign(state, battle, hud, onPause)
   const handFX = new T.PointLight(0x29ffa2, 2, 2.5)
   scene.add(handFX)
   const eye = new V(),
@@ -56,7 +58,7 @@ export async function createGame(target, prefs, onPause, progress) {
     hold = false,
     tap = false
   const posAt = (x, z, h = 0) => new V(x, world.surface(x, z) + h, z)
-  function start(s) {
+  function start(s, story) {
     Object.assign(state, {
       yaw: s?.yaw ?? 0,
       incline: 0,
@@ -77,17 +79,18 @@ export async function createGame(target, prefs, onPause, progress) {
       won: s?.won || false,
     })
     p.copy(posAt(s?.x ?? spawn.x, s?.z ?? spawn.z, state.alt))
+    hud.reset()
+    campaign.start(story)
     hero.root.rotation.y = PI - state.yaw
     motion.reset()
-    battle.reset(s)
-    hud.reset()
-    intro = s ? 0 : 3.65
+    if (!story) battle.reset(s)
+    intro = s || story ? 0 : 3.65
     hold = false
 
     resize()
   }
   function save() {
-    if (state.hp <= 0) return
+    if (state.hp <= 0 || state.story) return
     try {
       localStorage.setItem(
         'cinderfall',
@@ -112,6 +115,7 @@ export async function createGame(target, prefs, onPause, progress) {
     save()
   }
   function respawn() {
+    if (state.story) return start(null, state.story)
     p.copy(posAt(spawn.x, spawn.z))
     Object.assign(state, { hp: 100, fly: false, alt: 0, dead: false, hit: 0, yaw: 0, pitch: 0.086 })
     state.incline = state.cast = 0
@@ -140,7 +144,8 @@ export async function createGame(target, prefs, onPause, progress) {
   function press(key) {
     if (!playing) return
     intro = 0
-    if (key === 'Space') {
+    if (key === 'KeyG') campaign.press()
+    else if (key === 'Space') {
       state.fly = !state.fly
       state.used = 5
       state.usedAt = state.time
@@ -373,6 +378,7 @@ export async function createGame(target, prefs, onPause, progress) {
     handFX.intensity = 0.075 + m.air * 0.28 + state.cast * 4
     world.tick(p, t)
     battle.tick(dt, !state.wheel && (hold || tap || keys.has('KeyJ')), hud.message)
+    campaign.tick(dt)
     tap = false
     if (state.hp <= 0 && !state.dead) {
       state.dead = true
@@ -401,5 +407,18 @@ export async function createGame(target, prefs, onPause, progress) {
   if (import.meta.env.DEV && location.search.includes('debug'))
     window.debug = Object.assign(state, { battle, renderer, frame, press, save, respawn })
   progress(100)
-  return { start, pause, resume, ridge, respawn, resize, save, map: hud.map, equip: hero.equip }
+  return {
+    get story() {
+      return state.story
+    },
+    start,
+    pause,
+    resume,
+    ridge,
+    respawn,
+    resize,
+    save,
+    map: hud.map,
+    equip: hero.equip,
+  }
 }

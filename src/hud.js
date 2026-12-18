@@ -20,7 +20,9 @@ export function makeHud(target, state, battle, onPause) {
    <b></b><span></span>
  </div>
  <button class="mobile" id="pause" title="Pause · Esc" aria-label="Pause">${icon('pause')}</button>
- <div id="boss" hidden>Tempest Regent<div><i></i></div></div>
+ <div class="story-cue" hidden><span></span><div class="beat"><i></i></div></div>
+ <button class="mobile" data-hold="KeyG" id="storyUse" hidden>G</button>
+ <div id="boss" hidden><span>Tempest Regent</span><div><i></i></div></div>
  <div class="reticle"><i></i></div><div class="bars"></div>
  <div class="toast"></div>
  <div class="mobile pad"><i></i></div>
@@ -116,7 +118,12 @@ export function makeHud(target, state, battle, onPause) {
   function draw(spin) {
     const { p, camera, time, keys } = state
     const touch = !!state.prefs.touch
-    const tracking = keys.has('KeyT') || touch
+    const s = state.story
+    const tracking =
+      keys.has('KeyT') ||
+      touch ||
+      !!(s && (time - s.started < 5.5 || s.core || (s.task.route && s.gate)))
+    el.classList.toggle('in-story', !!s)
     el.classList.toggle('touch', touch)
     el.classList.toggle('tracking', tracking && !state.wheel)
     $('#worldmap').tabIndex = touch ? 0 : -1
@@ -135,23 +142,49 @@ export function makeHud(target, state, battle, onPause) {
     const guards = battle.enemies.filter((e) => e.site === index && e.hp > 0).length
     radar.render(obj, found, broken, refresh)
     refresh = false
-    $('.mission em').textContent = state.won
-      ? 'Free roam'
-      : broken.length < 3
-        ? 'Seals   ' + broken.length + ' / 3'
-        : 'Final encounter'
-    $('.quest b').textContent = obj ? obj.name : 'The Ashlands'
-    $('.quest span').textContent = !obj
-      ? found.length + ' / 7 relics'
-      : index < 3 && d < 35
-        ? guards
-          ? guards + ' sentinel' + (guards === 1 ? '' : 's') + ' left'
-          : 'Approach the seal'
-        : index === 3 && d < 42
-          ? 'Defeat the Tempest Regent'
-          : (index === 3 ? 'Reach the throne' : 'Break the seal') + '　·　' + Math.round(d) + ' m'
+    const cue = $('.story-cue')
+    cue.hidden = !s?.prompt || state.wheel
+    $('#storyUse').hidden = !(s?.near && ['take', 'tune'].includes(s.task.kind))
+    $('#boss span').textContent = s?.task.boss || 'Tempest Regent'
+    if (s) {
+      $('.mission em').textContent =
+        'Ch. ' + String(s.chapter + 1).padStart(2, '0') + '　·　' + s.book.title
+      $('.quest b').textContent = s.task.name
+      $('.quest span').textContent = s.status
+      if (!cue.hidden) {
+        $('.story-cue span').textContent = s.prompt
+        const bar = $('.beat')
+        const tune = s.task.kind === 'tune'
+        bar.hidden = !tune && s.task.kind !== 'take'
+        if (!bar.hidden) {
+          bar.classList.toggle('timing', tune)
+          bar.classList.toggle('miss', time < s.missUntil)
+          $('.beat i').style.left = tune ? 100 * s.phase + '%' : '0'
+          $('.beat i').style.width = tune ? '3px' : 100 * s.progress + '%'
+        }
+      }
+    } else {
+      $('.mission em').textContent = state.won
+        ? 'Free roam'
+        : broken.length < 3
+          ? 'Seals   ' + broken.length + ' / 3'
+          : 'Final encounter'
+      $('.quest b').textContent = obj ? obj.name : 'The Ashlands'
+      $('.quest span').textContent = !obj
+        ? found.length + ' / 7 relics'
+        : index < 3 && d < 35
+          ? guards
+            ? guards + ' sentinel' + (guards === 1 ? '' : 's') + ' left'
+            : 'Approach the seal'
+          : index === 3 && d < 42
+            ? 'Defeat the Tempest Regent'
+            : (index === 3 ? 'Reach the throne' : 'Break the seal') + '　·　' + Math.round(d) + ' m'
+    }
     $('.quest').classList.toggle('dim', !!focus && touch)
-    $('.toast').classList.toggle('show', time < expiry)
+    const recall = s && (time - s.started < 6 || keys.has('KeyT')) && time >= expiry
+    if (recall) $('.toast').textContent = s.task.line
+    $('.toast').classList.toggle('show', time < expiry || !!recall)
+    $('.toast').classList.toggle('voice', !!recall)
     $('.pain').style.opacity = state.hit
     $('#flight').hidden = !state.fly
     $('[data-power="5"]').classList.toggle('active', state.fly)

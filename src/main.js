@@ -1,4 +1,5 @@
 import './style.css'
+import { chronicle, conclusion } from './chronicle'
 import { icon, powers } from './icons'
 import { volume, sound } from './audio'
 const $ = (s) => document.querySelector(s),
@@ -38,7 +39,8 @@ const opts = () => {
 const action = (id, i, label) => `<button class="action" data-go="${id}">${icon(i)}${label}</button>`
 function buttons() {
   const items = [
-    ['play', 'enter', saved() ? 'Continue' : 'Enter World'],
+    ['story', 'book', 'Story Mode'],
+    ['play', 'enter', saved() ? 'Continue World' : 'Open World'],
     ['powers', 'powers', 'Abilities'],
     ['controls', 'controls', 'Controls'],
     ['settings', 'settings', 'Settings'],
@@ -62,6 +64,8 @@ function select(n) {
   Array.from(nav.children).forEach((el, i) => el.classList.toggle('active', i === n))
 }
 function dialog(title, html, close = true) {
+  panel.className = ''
+  panel.onkeydown = panel.oninput = null
   panel.innerHTML =
     '<h2>' +
     title +
@@ -139,6 +143,7 @@ function modelLabel(error) {
 }
 const keyList = [
   ['Move', 'W A S D'],
+  ['Story · interact / time a lock', 'Hold G / tap G'],
   ['Look around', 'Mouse · drag · ← ↑ ↓ →'],
   ['Focus aim / zoom', 'Hold right click or C · wheel'],
   ['Gauntlet Arc', 'Left click · J'],
@@ -153,19 +158,27 @@ const keyList = [
 ]
 function show(type) {
   current = type
+  if (type === 'story') chronicle(panel, dialog, (chapter) => play(false, chapter))
+  if (type === 'chapter') {
+    dialog(game.story.book.title, conclusion(game.story, action), false)
+    panel.classList.add('ending')
+    panel.querySelector('button').focus()
+  }
   if (type === 'pause')
     dialog(
       'Paused',
       action('resume', 'enter', 'Resume') +
         action('map', 'map', 'World map') +
-        action('ridge', 'restart', 'Return to the ridge') +
+        (game.story
+          ? action('retry', 'restart', 'Retry checkpoint') + action('story', 'book', 'Chapters')
+          : action('ridge', 'restart', 'Return to the ridge')) +
         action('powers', 'powers', 'Abilities') +
         action('controls', 'controls', 'Controls') +
         action('settings', 'settings', 'Settings') +
         action('home', 'home', 'Save & exit'),
       false,
     )
-  if (type === 'map') dialog('The Ashlands', game.map())
+  if (type === 'map') dialog(game.story?.book.title ?? 'The Ashlands', game.map())
   if (type === 'settings') settings()
   if (type === 'powers')
     dialog(
@@ -193,7 +206,9 @@ function show(type) {
   if (type === 'dead')
     dialog(
       'Fallen in battle',
-      '<p>Your broken seals and collected relics are safe.</p>' +
+      (game.story
+        ? '<p>Resume from the current story objective.</p>'
+        : '<p>Your broken seals and collected relics are safe.</p>') +
         action('retry', 'restart', 'Rise again') +
         action('home', 'home', 'Main menu'),
       false,
@@ -220,6 +235,8 @@ function resume() {
   game.resume()
 }
 function back() {
+  if (current === 'chapter') return go('home')
+  if (current === 'story' && paused && game.story?.complete) return show('chapter')
   if (['win', 'dead', 'reset'].includes(current)) {
     if (current === 'reset') show('settings')
     return
@@ -228,7 +245,7 @@ function back() {
   else if (['map', 'pause'].includes(current)) resume()
   else show('pause')
 }
-async function play(reset) {
+async function play(reset, chapter) {
   panel.close()
   $('progress').value = 0
   loading.hidden = false
@@ -245,7 +262,7 @@ async function play(reset) {
         localStorage.removeItem('cinderfall')
       } catch {}
     game.equip(avatar)
-    game.start(saved())
+    game.start(chapter ? null : saved(), chapter)
     loading.hidden = true
     resume()
   } catch (e) {
@@ -324,7 +341,8 @@ document.addEventListener('keydown', (e) => {
   if (!menu.hidden) {
     if (['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(e.code)) {
       e.preventDefault()
-      select((selected + (['ArrowUp', 'KeyW'].includes(e.code) ? 3 : 1)) % 4)
+      const count = nav.children.length
+      select((selected + (['ArrowUp', 'KeyW'].includes(e.code) ? count - 1 : 1)) % count)
       if (nav.contains(document.activeElement)) nav.children[selected].focus()
     }
     if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') {

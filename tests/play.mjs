@@ -37,13 +37,13 @@ async function visit(touch) {
 const check = async (page, select, what) => assert.match(await page.locator(select).innerText(), what)
 try {
   const page = await visit(false)
-  await page.locator('nav button').nth(1).click()
+  await page.locator('nav [data-go=powers]').click()
   await check(page, 'dialog', /Doomfall/)
   await page.keyboard.press('Escape')
-  await page.locator('nav button').nth(2).click()
+  await page.locator('nav [data-go=controls]').click()
   await check(page, 'dialog', /Shift/)
   await page.keyboard.press('Escape')
-  await page.locator('nav button').nth(3).click()
+  await page.locator('nav [data-go=settings]').click()
   await page.selectOption('#quality', 'Medium')
   await page.selectOption('#quality', 'Low')
   await page.setInputFiles('#glb', {
@@ -59,7 +59,7 @@ try {
     document.querySelector('#modelStatus')?.textContent.includes('4 animation clips'),
   )
   await page.keyboard.press('Escape')
-  await page.locator('nav button').first().click()
+  await page.locator('nav [data-go=play]').click()
   await page.waitForFunction(() => window.debug)
   // Draw one WebGL frame, then simulate the route in fixed time without waiting on GPU readbacks.
   await page.evaluate(() => {
@@ -127,9 +127,9 @@ try {
   await page.keyboard.press('p')
   await check(page, 'dialog', /Save & exit/)
   await page.click('[data-go="home"]')
-  await check(page, 'nav button:first-child', /continue/i)
+  await check(page, 'nav [data-go=play]', /continue/i)
   const pos = await page.evaluate(() => debug.p.toArray())
-  await page.click('nav button:first-child')
+  await page.click('nav [data-go=play]')
   assert.equal(await page.evaluate(() => debug.p.z), pos[2])
   console.log('Menus, rendered frame, travel, map and checkpoint OK')
   await page.evaluate(() => {
@@ -178,7 +178,7 @@ try {
   await check(page, '.quest', /Free roam/i)
   await page.keyboard.up('t')
   await page.reload()
-  await page.click('nav button:first-child')
+  await page.click('nav [data-go=play]')
   await page.waitForFunction(() => window.debug)
   assert.ok(await page.evaluate(() => debug.won && debug.battle.data().found.length === 7))
   console.log('Death, respawn, all relics, all three seals, boss, free roam and reload OK')
@@ -215,7 +215,7 @@ try {
   console.log('Return to ridge preserves progress')
   await page.close()
   const phone = await visit(true)
-  await phone.tap('nav button:first-child')
+  await phone.tap('nav [data-go=play]')
   await phone.waitForFunction(() => window.debug)
   await phone.evaluate(() => {
     debug.press('KeyI')
